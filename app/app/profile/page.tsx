@@ -218,6 +218,12 @@ export default function ProfilePage() {
         <a href="/app/messages" className="brutal-tag">
           messages
         </a>
+        <a href="/app/game" className="brutal-tag">
+          game
+        </a>
+        <a href="/app/admin" className="brutal-tag">
+          admin log
+        </a>
       </div>
       {!me ? (
         <div className="mt-4 space-y-2 brutal-card p-4">

@@ -20,13 +20,14 @@ const mono = Space_Mono({
 });
 
 export const metadata = {
-  title: "PhysiCoin — the campus timetable that fights back",
+  title: "PHYSI — your campus, confirmed together",
   description:
-    "Student-powered live timetable. Post a venue change, coursemates confirm it, and every win locks a block. Advisory, not official.",
-  metadataBase: new URL("https://physicoin-v3.vercel.app"),
+    "PHYSI is a student-powered advisory feed for campus timetable changes. Post a venue change, coursemates confirm it by weighted quorum, and confirmed changes are sealed into the PhysiChain block chain. Advisory, not official university communication. $PHY is experimental campus credit with no cash value.",
+  metadataBase: new URL("https://physicoin.vercel.app"),
   openGraph: {
-    title: "PhysiCoin — know the move before you move",
-    description: "Live campus signal, verified by students. Mine the timetable, own the chain.",
+    title: "PHYSI — your campus, confirmed together",
+    description:
+      "Student-powered advisory feed for campus timetable changes. Weighted-quorum confirmation, PhysiChain block seals, $PHY campus credit. Advisory, not official university communication.",
     type: "website",
   },
 };
@@ -34,7 +35,7 @@ export const metadata = {
 export const viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#c6f135",
+  themeColor: "#05070a",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

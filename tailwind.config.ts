@@ -4,22 +4,22 @@ export default {
   theme: {
     extend: {
       colors: {
-        paper: "#f2ecdf",
-        "paper-2": "#e7ddc9",
-        ink: "#0b0b0b",
-        "ink-2": "#1a1a1a",
-        lime: "#c6f135",
+        paper: "#0b1118",        // physi-surface
+        "paper-2": "#101923",    // physi-surface-2
+        ink: "#edf7f6",          // physi-text
+        "ink-2": "#172330",      // physi-elevated
+        lime: "#b8f345",         // physi-lime
         // coral is a FILL colour (buttons, cards) — never text on paper.
-        coral: "#ff5a3c",
-        blue: "#2d6bff",
-        yellow: "#ffd23f",
-        // green/brick are TEXT colours: 5.6:1 and 5.2:1 on paper.
-        green: "#0f6b32",
-        // legacy aliases kept so existing pages keep working
-        sky: "#c6f135",
-        accent: "#b3240c",
-        brick: "#b3240c",
-        forest: "#0f6b32",
+        coral: "#ff6b57",        // physi-red
+        blue: "#55d6ff",         // physi-cyan
+        yellow: "#ffc857",       // physi-amber
+        // green/brick are TEXT colours — map to nearest dark token.
+        green: "#b8f345",        // physi-lime
+        // legacy aliases kept so existing pages keep working on dark shell
+        sky: "#55d6ff",          // physi-cyan
+        accent: "#ff6b57",       // physi-red
+        brick: "#ff6b57",        // physi-red
+        forest: "#b8f345",       // physi-lime
       },
       fontFamily: {
         display: ["var(--font-display)", "Arial Black", "system-ui", "sans-serif"],
@@ -29,9 +29,9 @@ export default {
       boxShadow: {
         brutal: "5px 5px 0 #0b0b0b",
         "brutal-sm": "3px 3px 0 #0b0b0b",
-        "brutal-lime": "5px 5px 0 #c6f135",
-        "brutal-coral": "5px 5px 0 #ff5a3c",
-        "brutal-white": "5px 5px 0 #fffdf7",
+        "brutal-lime": "5px 5px 0 #b8f345",
+        "brutal-coral": "5px 5px 0 #ff6b57",
+        "brutal-white": "5px 5px 0 #172330",
       },
       borderRadius: {
         brutal: "2px",

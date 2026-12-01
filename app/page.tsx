@@ -75,21 +75,21 @@ export default async function LandingPage() {
       {/* top bar */}
       <header className="border-b-[3px] border-ink bg-paper">
         <div className="mx-auto flex max-w-[1180px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link href="/" className="flex items-center gap-3" aria-label="PhysiCoin home">
+          <Link href="/" className="flex items-center gap-3" aria-label="PHYSI home">
             <span className="grid h-10 w-10 place-items-center border-[3px] border-ink bg-lime font-display text-lg shadow-brutal-sm">
               P
             </span>
-            <span className="font-display text-lg tracking-tight">PHYSICOIN</span>
+            <span className="font-display text-lg tracking-tight">PHYSI</span>
             <span className="hidden border-l-2 border-ink/30 pl-3 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-ink/65 sm:inline">
               campus signal layer
             </span>
           </Link>
           <nav className="hidden items-center gap-5 font-mono text-[11px] font-bold uppercase tracking-[0.12em] md:flex">
-            <Link href="/app" className="hover:text-brick">Live</Link>
-            <Link href="/app/schedule" className="hover:text-brick">Table</Link>
-            <Link href="/app/mining" className="hover:text-brick">Mine</Link>
-            <Link href="/app/rounds" className="hover:text-brick">Chain</Link>
-            <Link href="/app/roadmap" className="hover:text-brick">Road</Link>
+            <Link href="/app" className="hover:text-ink">Feed</Link>
+            <Link href="/app/schedule" className="hover:text-ink">Schedule</Link>
+            <Link href="/app/mining" className="hover:text-ink">Mine</Link>
+            <Link href="/app/rounds" className="hover:text-ink">Chain</Link>
+            <Link href="/app/roadmap" className="hover:text-ink">Road</Link>
           </nav>
           <Link href="/app" className="brutal-btn brutal-btn--ink text-[11px]">
             See what moved →
@@ -135,8 +135,8 @@ export default async function LandingPage() {
             </h1>
 
             <p className="mt-6 max-w-[540px] text-[15px] leading-7 text-ink/70 sm:text-base">
-              PhysiCoin turns the small campus updates that die in group chats into a visible, verifiable feed.
-              Post it, let coursemates confirm it, and watch the timetable chain lock the truth in place.
+              PHYSI turns the small campus updates that die in group chats into a visible, verifiable feed. Post it,
+              let coursemates confirm it, and watch the timetable chain lock the truth in place.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -322,11 +322,19 @@ export default async function LandingPage() {
               </div>
               <span className="font-display text-4xl">→</span>
             </Link>
+            <Link href="/app/rounds" className="brutal-card flex items-center justify-between p-5">
+              <div>
+                <p className="kicker text-ink/55">door four</p>
+                <h3 className="mt-1 text-2xl">THE CHAIN</h3>
+                <p className="mt-1 text-sm text-ink/70">Blocks sealed by coursemates, checkable by everyone.</p>
+              </div>
+              <span className="font-display text-4xl text-lime">→</span>
+            </Link>
           </div>
         </section>
 
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t-[3px] border-ink py-7 font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-ink/55">
-          <span>PHYSICOIN / campus signal layer</span>
+          <span>PHYSI / campus signal layer</span>
           <span>$PHY has no cash value · advisory, not official · <Link href="/terms" className="underline">terms</Link></span>
         </footer>
       </main>

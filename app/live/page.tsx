@@ -7,8 +7,9 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "PhysiCoin — live chain",
-  description: "Blocks sealed by students. Check the chain yourself.",
+  title: "PHYSI — live PhysiChain",
+  description:
+    "Watch the PhysiChain block chain seal in real time. Blocks sealed by students, verified by the cohort. Advisory, not official university communication.",
 };
 
 export default async function LivePage() {
