@@ -69,18 +69,26 @@ try {
       console.log(`[migrate] applying migration ${f}`);
       const body = readFileSync(resolve(dir, f), "utf8");
       const parts = body.split(/;\s*\n/).map((s) => s.trim()).filter(Boolean);
-      let okAll = true;
-      for (const stmt of parts) {
-        if (!(await applyOne(stmt, f))) {
-          okAll = false;
-          break;
-        }
-      }
-      if (!okAll) {
+      try {
+        // One file = one transaction: statements plus its tracking row
+        // commit or roll back together. Never record a partial migration.
+        await sql.begin(async (tx) => {
+          for (const stmt of parts) {
+            try {
+              await tx.unsafe(stmt);
+            } catch (e) {
+              if (!String(e?.message || e).includes("already exists")) {
+                throw e;
+              }
+            }
+          }
+          await tx`INSERT INTO physi_migrations (name) VALUES (${f})`;
+        });
+      } catch (e) {
+        console.error(`[migrate] FAILED (${f}): ${String(e?.message || e).slice(0, 200)}`);
         code = 1;
         break;
       }
-      await sql`INSERT INTO physi_migrations (name) VALUES (${f})`;
     }
   }
   console.log(code === 0 ? `[migrate] done (${applied} statements applied)` : "[migrate] aborted with errors");

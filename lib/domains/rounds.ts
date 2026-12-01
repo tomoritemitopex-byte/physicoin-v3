@@ -78,139 +78,177 @@ async function ensureRound(n: number, order?: number, threshold?: number) {
 export async function closeRound(n: number) {
   const sql = getDb();
   await ensureRound(n);
+  // Cheap pre-lock optimization: skip the transaction entirely when the
+  // round is already closed. The inside-transaction FOR UPDATE read below
+  // is authoritative and serializes concurrent closes.
   const rows = await sql<{ status: string }[]>`
     SELECT status FROM physi_rounds WHERE number = ${n} LIMIT 1`;
   if (!rows[0] || rows[0].status === "closed") return null;
-  // LOTTERY winner: lowest ticket_hex first (fixed-length hex sorts
-  // numerically), earliest submission breaks ties.
-  const best = await sql<{ user_id: string; nonce: string; score: number; ticket: string }[]>`
-    SELECT user_id, nonce::text, score, ticket_hex AS ticket FROM physi_round_proofs
-    WHERE round_number = ${n} AND ticket_hex IS NOT NULL
-    ORDER BY ticket_hex ASC, submitted_at ASC LIMIT 1`;
-  const info = await sql<{ s: string; o: number; d: number }[]>`
-    SELECT starts_at::text AS s, lattice_order AS o, difficulty AS d
-    FROM physi_rounds WHERE number = ${n} LIMIT 1`;
-  const order = info[0]?.o ?? GENESIS_ORDER;
-  const bar = Math.min(info[0]?.d ?? GENESIS_THRESHOLD, barCap(order));
-  const durationSecs = Math.max(0, Math.round((Date.now() - Date.parse(info[0]?.s || new Date().toISOString())) / 1000));
-  // Retarget: BOTH volume and wall-clock time (mirrors Rust retarget()).
-  // Volume: busy rounds tighten, empty ease (lottery luck has no skill curve).
-  // Time: fast blocks tighten, slow blocks ease — durationSecs vs ROUND_SECS.
-  const subs = await sql<{ c: number }[]>`
-    SELECT count(*)::int AS c FROM physi_round_proofs WHERE round_number = ${n}`;
-  let nextOrder = order;
-  let nextThreshold = bar;
-  if (subs[0].c > 40) {
-    nextThreshold = Math.max(nextThreshold - 1, 1);
-  } else if (subs[0].c === 0) {
-    nextThreshold = Math.min(nextThreshold + 1, barCap(order));
-  }
-  if (durationSecs > ROUND_SECS * 6 / 5) {
-    nextThreshold = Math.min(nextThreshold + 1, barCap(order));
-  } else if (durationSecs > 0 && durationSecs < ROUND_SECS * 4 / 5) {
-    nextThreshold = Math.max(nextThreshold - 1, 1);
-  }
-  // Lattice escalation under lottery: a flawless (score 0) winner means
-  // the order fell — grow the grid (mirrors engine retarget()).
-  const winnerScore = best[0]?.score;
-  if (best[0] && winnerScore === 0 && order < MAX_ORDER) {
-    nextOrder = order + 1;
-    nextThreshold = openingThreshold(nextOrder);
-  }
-  if (!best[0]) {
-    // Empty blocks carry the chain: prev_hash stays the last real ticket,
-    // which is exactly what verifyChain() expects when several rounds in a
-    // row have no submissions.
-    const prevRound = await sql<{ t: string | null }[]>`
+
+  const result = await sql.begin(async (tx) => {
+    // Authoritative status read with a row lock: another transaction that
+    // already closed this round wins, and we return null.
+    const locked = await tx<{ status: string }[]>`
+      SELECT status FROM physi_rounds WHERE number = ${n} FOR UPDATE`;
+    if (!locked[0] || locked[0].status === "closed") return null;
+
+    // LOTTERY winner: lowest ticket_hex first (fixed-length hex sorts
+    // numerically), earliest submission breaks ties.
+    const best = await tx<{ user_id: string; nonce: string; score: number; ticket: string }[]>`
+      SELECT user_id, nonce::text, score, ticket_hex AS ticket FROM physi_round_proofs
+      WHERE round_number = ${n} AND ticket_hex IS NOT NULL
+      ORDER BY ticket_hex ASC, submitted_at ASC LIMIT 1`;
+    const info = await tx<{ s: string; o: number; d: number }[]>`
+      SELECT starts_at::text AS s, lattice_order AS o, difficulty AS d
+      FROM physi_rounds WHERE number = ${n} LIMIT 1`;
+    const order = info[0]?.o ?? GENESIS_ORDER;
+    const bar = Math.min(info[0]?.d ?? GENESIS_THRESHOLD, barCap(order));
+    const durationSecs = Math.max(0, Math.round((Date.now() - Date.parse(info[0]?.s || new Date().toISOString())) / 1000));
+    // Retarget: BOTH volume and wall-clock time (mirrors Rust retarget()).
+    // Volume: busy rounds tighten, empty ease (lottery luck has no skill curve).
+    // Time: fast blocks tighten, slow blocks ease — durationSecs vs ROUND_SECS.
+    const subs = await tx<{ c: number }[]>`
+      SELECT count(*)::int AS c FROM physi_round_proofs WHERE round_number = ${n}`;
+    let nextOrder = order;
+    let nextThreshold = bar;
+    if (subs[0].c > 40) {
+      nextThreshold = Math.max(nextThreshold - 1, 1);
+    } else if (subs[0].c === 0) {
+      nextThreshold = Math.min(nextThreshold + 1, barCap(order));
+    }
+    if (durationSecs > ROUND_SECS * 6 / 5) {
+      nextThreshold = Math.min(nextThreshold + 1, barCap(order));
+    } else if (durationSecs > 0 && durationSecs < ROUND_SECS * 4 / 5) {
+      nextThreshold = Math.max(nextThreshold - 1, 1);
+    }
+    // Lattice escalation under lottery: a flawless (score 0) winner means
+    // the order fell — grow the grid (mirrors engine retarget()).
+    const winnerScore = best[0]?.score;
+    if (best[0] && winnerScore === 0 && order < MAX_ORDER) {
+      nextOrder = order + 1;
+      nextThreshold = openingThreshold(nextOrder);
+    }
+
+    // Block inclusion: voting confirms, mining seals. Only already-verified
+    // events enter a block; pending mempool entries are never confirmed here
+    // and never have their status changed. Only successfully returned insert
+    // IDs contribute to root/count; an event already linked is skipped.
+    let txRoot = "GENESIS";
+    let txCount = 0;
+    const confirmed = await tx<{ id: string }[]>`
+      SELECT e.id::text FROM physi_events e
+      WHERE e.status = 'verified'
+        AND NOT EXISTS (
+          SELECT 1 FROM physi_block_txs existing WHERE existing.event_id = e.id
+        )
+      ORDER BY e.created_at ASC, e.id ASC
+      LIMIT 12`;
+    const included: string[] = [];
+    for (const event of confirmed) {
+      const inserted = await tx<{ id: string }[]>`
+        INSERT INTO physi_block_txs (round_number, event_id)
+        VALUES (${n}, ${event.id})
+        ON CONFLICT DO NOTHING
+        RETURNING event_id::text AS id`;
+      if (inserted[0]) included.push(inserted[0].id);
+    }
+    included.sort();
+    txCount = included.length;
+    if (txCount > 0) txRoot = createHash("sha256").update(included.join(",")).digest("hex");
+
+    if (!best[0]) {
+      // Empty blocks carry the chain: prev_hash stays the last real ticket,
+      // which is exactly what verifyChain() expects when several rounds in a
+      // row have no submissions.
+      const prevRound = await tx<{ t: string | null }[]>`
+        SELECT winning_ticket AS t FROM physi_rounds
+        WHERE number < ${n} AND winning_ticket IS NOT NULL ORDER BY number DESC LIMIT 1`;
+      const prevHash = prevRound[0]?.t || "GENESIS";
+      await tx`UPDATE physi_rounds SET status = 'closed', closed_at = NOW(),
+        prev_hash = ${prevHash}, tx_root = ${txRoot}, tx_count = ${txCount} WHERE number = ${n}`;
+      // Even empty blocks consume pending swap hints — they were included as hints for this block.
+      const pendingSwaps = await tx<{ id: string }[]>`
+        SELECT id FROM physi_pending_swaps WHERE status='pending' ORDER BY created_at ASC LIMIT 12`;
+      if (pendingSwaps.length > 0) {
+        const ids = pendingSwaps.map((p) => p.id);
+        await tx`UPDATE physi_pending_swaps SET status='consumed', consumed_at=NOW(), consumed_round=${n} WHERE id IN (SELECT unnest(${ids}::uuid[]))`;
+      }
+      return {
+        round: n,
+        winner: null as string | null,
+        tx_root: txRoot,
+        tx_count: txCount,
+        next: { order: nextOrder, threshold: nextThreshold },
+      };
+    }
+    const w = best[0];
+    await tx`UPDATE physi_users SET mining_balance = LEAST(10000, mining_balance + ${ROUND_REWARD}) WHERE id = ${w.user_id}`;
+    // Invite reward: first win pays the inviter 0.5, once ever.
+    const inv = await tx<{ by: string | null; paid: boolean }[]>`
+      SELECT invited_by AS by, invite_rewarded AS paid FROM physi_users WHERE id = ${w.user_id} LIMIT 1`;
+    if (inv[0]?.by && !inv[0].paid) {
+      await tx`UPDATE physi_users SET mining_balance = LEAST(10000, mining_balance + 0.5) WHERE id = ${inv[0].by}`;
+      await tx`UPDATE physi_users SET invite_rewarded = true WHERE id = ${w.user_id}`;
+    }
+    const grid = await tx<{ grid: Buffer }[]>`
+      SELECT grid FROM physi_round_proofs
+      WHERE round_number = ${n} AND user_id = ${w.user_id} AND nonce = ${w.nonce} LIMIT 1`;
+    await tx`
+      INSERT INTO physi_mining_logs (user_id, base_reward, authority_multiplier, earned_amount, proof_nonce, proof_score, proof_grid, round_number)
+      VALUES (${w.user_id}, ${ROUND_REWARD}, 1, ${ROUND_REWARD}, ${w.nonce}, ${w.score}, ${grid[0]?.grid || null}, ${n})`;
+    const users = await tx<{ rep_ghost_sig: string | null }[]>`
+      SELECT rep_ghost_sig FROM physi_users WHERE id = ${w.user_id} LIMIT 1`;
+    const prev = users[0]?.rep_ghost_sig || "GENESIS";
+    const sig = createHash("sha256").update(`${prev}:${w.user_id}:round-${n}`).digest("hex");
+    await tx`INSERT INTO physi_ghost_chain (user_id, prev_sig, new_sig, action)
+      VALUES (${w.user_id}, ${prev}, ${sig}, 'round_win')`;
+    await tx`UPDATE physi_users SET rep_ghost_sig = ${sig}, ghost_sig_updated_at = NOW() WHERE id = ${w.user_id}`;
+    // Chain it: this round's header commits to the previous winning ticket.
+    const prevRound = await tx<{ t: string | null }[]>`
       SELECT winning_ticket AS t FROM physi_rounds
       WHERE number < ${n} AND winning_ticket IS NOT NULL ORDER BY number DESC LIMIT 1`;
     const prevHash = prevRound[0]?.t || "GENESIS";
-    await sql`UPDATE physi_rounds SET status = 'closed', closed_at = NOW(),
-      prev_hash = ${prevHash}, tx_root = 'GENESIS', tx_count = 0 WHERE number = ${n}`;
-    // Even empty blocks consume pending swap hints — they were included as hints for this block.
-    try {
-      const pendingSwaps = await sql<{ id: string }[]>`SELECT id FROM physi_pending_swaps WHERE status='pending' ORDER BY created_at ASC LIMIT 12`;
-      if (pendingSwaps.length > 0) {
-        const ids = pendingSwaps.map((p) => p.id);
-        await sql`UPDATE physi_pending_swaps SET status='consumed', consumed_at=NOW(), consumed_round=${n} WHERE id IN (SELECT unnest(${ids}::uuid[]))`;
-      }
-    } catch {}
-    await ensureRound(n + 1, nextOrder, nextThreshold);
-    return { round: n, winner: null as string | null, next: { order: nextOrder, threshold: nextThreshold } };
-  }
-  const w = best[0];
-  await sql`UPDATE physi_users SET mining_balance = LEAST(10000, mining_balance + ${ROUND_REWARD}) WHERE id = ${w.user_id}`;
-  // Invite reward: first win pays the inviter 0.5, once ever.
-  const inv = await sql<{ by: string | null; paid: boolean }[]>`
-    SELECT invited_by AS by, invite_rewarded AS paid FROM physi_users WHERE id = ${w.user_id} LIMIT 1`;
-  if (inv[0]?.by && !inv[0].paid) {
-    await sql`UPDATE physi_users SET mining_balance = LEAST(10000, mining_balance + 0.5) WHERE id = ${inv[0].by}`;
-    await sql`UPDATE physi_users SET invite_rewarded = true WHERE id = ${w.user_id}`;
-  }
-  const grid = await sql<{ grid: Buffer }[]>`
-    SELECT grid FROM physi_round_proofs
-    WHERE round_number = ${n} AND user_id = ${w.user_id} AND nonce = ${w.nonce} LIMIT 1`;
-  await sql`
-    INSERT INTO physi_mining_logs (user_id, base_reward, authority_multiplier, earned_amount, proof_nonce, proof_score, proof_grid, round_number)
-    VALUES (${w.user_id}, ${ROUND_REWARD}, 1, ${ROUND_REWARD}, ${w.nonce}, ${w.score}, ${grid[0]?.grid || null}, ${n})`;
-  const users = await sql<{ rep_ghost_sig: string | null }[]>`
-    SELECT rep_ghost_sig FROM physi_users WHERE id = ${w.user_id} LIMIT 1`;
-  const prev = users[0]?.rep_ghost_sig || "GENESIS";
-  const sig = createHash("sha256").update(`${prev}:${w.user_id}:round-${n}`).digest("hex");
-  await sql`INSERT INTO physi_ghost_chain (user_id, prev_sig, new_sig, action)
-    VALUES (${w.user_id}, ${prev}, ${sig}, 'round_win')`;
-  await sql`UPDATE physi_users SET rep_ghost_sig = ${sig}, ghost_sig_updated_at = NOW() WHERE id = ${w.user_id}`;
-  // Chain it: this round's header commits to the previous winning ticket.
-  const prevRound = await sql<{ t: string | null }[]>`
-    SELECT winning_ticket AS t FROM physi_rounds
-    WHERE number < ${n} AND winning_ticket IS NOT NULL ORDER BY number DESC LIMIT 1`;
-  const prevHash = prevRound[0]?.t || "GENESIS";
-  await sql`UPDATE physi_rounds SET status = 'closed', winner_user_id = ${w.user_id},
-    winning_score = ${w.score}, winning_nonce = ${w.nonce}, winning_ticket = ${w.ticket},
-    prev_hash = ${prevHash}, closed_at = NOW() WHERE number = ${n}`;
-  // Mempool → block: lock pending timetable slips into this block.
-  // No slips = empty block (still chained, still valid). No destruction.
-  let txRoot = "GENESIS";
-  let txCount = 0;
-  try {
-    const pending = await sql<{ id: string }[]>`
-      SELECT id FROM physi_events WHERE status = 'pending' ORDER BY created_at ASC LIMIT 12`;
-    if (pending.length > 0) {
-      txCount = pending.length;
-      const ids = pending.map((p) => p.id).sort().join(",");
-      txRoot = createHash("sha256").update(ids).digest("hex");
-      for (const p of pending) {
-        try {
-          await sql`INSERT INTO physi_block_txs (round_number, event_id) VALUES (${n}, ${p.id}) ON CONFLICT DO NOTHING`;
-        } catch {}
-      }
-      await sql`UPDATE physi_events SET status = 'verified' WHERE id IN (SELECT unnest(${pending.map((p) => p.id)}::uuid[]))`;
-    }
-    await sql`UPDATE physi_rounds SET tx_root = ${txRoot}, tx_count = ${txCount} WHERE number = ${n}`;
-  } catch {}
-  // Latin-infused timetable: winner grid becomes next schedule version.
-  try {
-    await sql`
+    // Single header update: status, winner fields, prev_hash, closed_at,
+    // tx_root, tx_count commit or roll back together with the links above.
+    await tx`UPDATE physi_rounds SET status = 'closed', winner_user_id = ${w.user_id},
+      winning_score = ${w.score}, winning_nonce = ${w.nonce}, winning_ticket = ${w.ticket},
+      prev_hash = ${prevHash}, closed_at = NOW(), tx_root = ${txRoot}, tx_count = ${txCount} WHERE number = ${n}`;
+    // Latin-infused timetable: winner grid becomes next schedule version.
+    await tx`
       INSERT INTO physi_schedule_versions (version, lattice_order, grid, score, ticket_hex, prev_hash, winner_user_id, round_number)
       VALUES (${n}, ${order}, ${grid[0]?.grid}, ${w.score}, ${w.ticket}, ${prevHash}, ${w.user_id}, ${n})
       ON CONFLICT (version) DO NOTHING`;
-  } catch {}
-  // Pending swap hints: honest, not instant. Consume them into this block
-  // so POST /api/schedule hints are included in the next mined grid's block.
-  // They do not move cells directly — they are queued and then marked
-  // consumed when the block closes (the grid itself remains the winner's).
-  let consumedSwaps = 0;
-  let consumedSwapIds: string[] = [];
-  try {
-    const pendingSwaps = await sql<{ id: string }[]>`SELECT id FROM physi_pending_swaps WHERE status='pending' ORDER BY created_at ASC LIMIT 12`;
+    // Pending swap hints: honest, not instant. Consume them into this block
+    // so POST /api/schedule hints are included in the next mined grid's block.
+    // They do not move cells directly — they are queued and then marked
+    // consumed when the block closes (the grid itself remains the winner's).
+    let consumedSwaps = 0;
+    let consumedSwapIds: string[] = [];
+    const pendingSwaps = await tx<{ id: string }[]>`
+      SELECT id FROM physi_pending_swaps WHERE status='pending' ORDER BY created_at ASC LIMIT 12`;
     if (pendingSwaps.length > 0) {
       consumedSwaps = pendingSwaps.length;
       consumedSwapIds = pendingSwaps.map((p) => p.id);
-      await sql`UPDATE physi_pending_swaps SET status='consumed', consumed_at=NOW(), consumed_round=${n} WHERE id IN (SELECT unnest(${consumedSwapIds}::uuid[]))`;
+      await tx`UPDATE physi_pending_swaps SET status='consumed', consumed_at=NOW(), consumed_round=${n} WHERE id IN (SELECT unnest(${consumedSwapIds}::uuid[]))`;
     }
-  } catch {}
-  await ensureRound(n + 1, nextOrder, nextThreshold);
-  return { round: n, winner: w.user_id, score: w.score, ticket: w.ticket, prev_hash: prevHash, tx_root: txRoot, tx_count: txCount, consumed_swaps: consumedSwaps, consumed_swap_ids: consumedSwapIds, next: { order: nextOrder, threshold: nextThreshold } };
+    return {
+      round: n,
+      winner: w.user_id,
+      score: w.score,
+      ticket: w.ticket,
+      prev_hash: prevHash,
+      tx_root: txRoot,
+      tx_count: txCount,
+      consumed_swaps: consumedSwaps,
+      consumed_swap_ids: consumedSwapIds,
+      next: { order: nextOrder, threshold: nextThreshold },
+    };
+  });
+
+  if (!result) return null;
+  // Next round is created only after the current round's transaction commits.
+  await ensureRound(n + 1, result.next.order, result.next.threshold);
+  return result;
 }
 
 /**
@@ -483,7 +521,7 @@ export async function miningDashboard(user_id: string, token?: string) {
   }
   const sql = getDb();
   const users = await sql<{ mining_balance: string; display_name: string | null }[]>`
-    SELECT mining_balance::text, display_name FROM physi_users WHERE id = ${user_id} LIMIT 1`;
+    SELECT mining_balance::text, nickname AS display_name FROM physi_users WHERE id = ${user_id} LIMIT 1`;
   if (!users[0]) throw new DomainError("UNKNOWN_USER", "User not found.", 404);
   const receipts = await sql`
     SELECT round_number AS round, earned_amount AS reward, proof_score AS score, proof_nonce AS nonce, created_at

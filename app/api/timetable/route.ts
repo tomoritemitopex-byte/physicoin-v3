@@ -68,14 +68,6 @@ export async function POST(req: Request) {
             }
           }
         }
-        // Link event to round for verifiability (graceful — no failure if tables missing)
-        if (mining && mining.round !== undefined) {
-          try {
-            const { getDb } = await import("@/lib/db");
-            const sql = getDb();
-            await sql`INSERT INTO physi_block_txs (round_number, event_id) VALUES (${mining.round}, ${res.event.id}) ON CONFLICT DO NOTHING`;
-          } catch {}
-        }
       }
     } catch (e) {
       // Never fail the timetable post because mining failed
