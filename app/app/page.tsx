@@ -134,7 +134,7 @@ export default async function LivePage() {
       <p className="kicker text-brick">campus live</p>
       <h1 className="mt-1 text-4xl">WHAT MOVED.</h1>
       <p className="mt-2 max-w-[46ch] text-sm leading-6 text-ink/70">
-        Say yes if you saw it too — eight classmates turns it green and locks a block.
+        Say yes if you saw it too — real weight reaches quorum, then a block can seal it.
       </p>
 
       {/* 1. THE VOTE — the one thing that needs the reader right now */}

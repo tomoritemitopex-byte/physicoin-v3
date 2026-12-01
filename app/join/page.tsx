@@ -119,7 +119,7 @@ function JoinInner() {
       <p className="kicker text-brick text-center">open door</p>
       <h1 className="mt-3 text-center text-4xl sm:text-5xl">GET IN.</h1>
       <p className="mt-3 text-center font-mono text-[11px] uppercase tracking-[0.14em] text-ink/65">
-        free · no email · you keep what you mine
+        free · no email · $PHY is campus credit, not cash
       </p>
 
       {inviterId && (

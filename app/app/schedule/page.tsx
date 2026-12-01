@@ -59,7 +59,7 @@ export default async function SchedulePage() {
         <div className="brutal-card mt-6 p-6 text-center">
           <p className="font-display text-xl">NO TIMETABLE YET.</p>
           <p className="mt-2 text-sm leading-6 text-ink/70">
-            Nothing has been confirmed. Post the first venue change — eight classmates saying yes mints version 1.
+            Nothing has been confirmed. Post the first venue change — weighted quorum mints version 1.
           </p>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-center">
             <Link href="/app/board" className="brutal-btn">

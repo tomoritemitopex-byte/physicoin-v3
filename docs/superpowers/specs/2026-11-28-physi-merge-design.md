@@ -1,7 +1,7 @@
 # PHYSI + PhysiChain Merge Design
 
 **Date:** 2026-11-28  
-**Status:** Approved in conversation; pending written-spec review  
+**Status:** Approved  
 **Canonical application:** `/home/tomoritemitopex/physicoin-v3`
 
 ## 1. Intent and outcome

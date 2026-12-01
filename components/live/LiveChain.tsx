@@ -125,7 +125,7 @@ export default function LiveChain({
             {height ? height.toLocaleString("en-US") : "—"}
           </p>
           <p className="mt-4 max-w-[40ch] font-mono text-[12px] leading-relaxed uppercase tracking-[0.1em] text-[#7d8b99]">
-            one every 120 seconds · no admin key · nobody can switch it off
+            one every 120 seconds · empty blocks still chain
           </p>
         </div>
 
@@ -133,7 +133,7 @@ export default function LiveChain({
         <div className="mt-9 grid grid-cols-3 gap-3">
           {[
             { k: "sealed by a student", v: mined, note: "winning tickets" },
-            { k: "changes confirmed", v: confirmed, note: "8 classmates each" },
+            { k: "changes confirmed", v: confirmed, note: "weighted quorum" },
             { k: "students", v: students, note: "handles, no emails" },
           ].map((s) => (
             <div key={s.k} className="border border-white/10 bg-[#0b0f14] p-3 sm:p-4">
@@ -177,7 +177,6 @@ export default function LiveChain({
           </div>
           <p className="mt-4 border-t border-white/10 pt-3 font-mono text-[10px] leading-relaxed text-[#7d8b99]">
             Each block carries the hash of the ticket before it. Change one and every later block fails this check.
-            There is no privileged reader.
           </p>
         </div>
 

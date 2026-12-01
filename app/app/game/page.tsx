@@ -52,7 +52,7 @@ export default async function GamePage() {
           <div className="border-[3px] border-ink bg-paper/95 px-4 py-2">
             <p className="font-display text-sm">Tap a glowing hall to post</p>
             <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink/55">
-              help 8 mates · green tick · +PHY · city grows
+              weighted quorum · confirmed · 1 $PHY · city grows
             </p>
           </div>
           <div className="ml-auto border-[3px] border-ink bg-lime px-4 py-2 font-display text-sm">
@@ -71,9 +71,9 @@ export default async function GamePage() {
         </div>
         <div className="brutal-card p-5">
           <p className="kicker text-ink/55">earn</p>
-          <h3 className="mt-1 text-xl">8 YES = green tick</h3>
+          <h3 className="mt-1 text-xl">Quorum reached = confirmed</h3>
           <p className="mt-2 text-sm leading-6 text-ink/70">
-            Confirmation pays +PHY and levels up the building. The proof runs behind the post, not in your face.
+            Confirmation pays 1 $PHY to your handle when actually paid. The proof runs behind the post, not in your face.
           </p>
         </div>
         <div className="brutal-card brutal-card--coral p-5">

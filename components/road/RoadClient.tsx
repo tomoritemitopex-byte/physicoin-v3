@@ -436,7 +436,7 @@ export default function RoadClient({ events }: { events: FeedEvent[] }) {
           aria-live="polite"
           className="mb-3 rounded-xl border border-amber-300 bg-amber-100 px-4 py-2 text-center font-mono text-xs font-bold text-amber-900"
         >
-          Offline — showing last green ticks, will sync when back
+          Offline — showing last confirmed events, will sync when back
           {pendingCount > 0 ? ` · ${pendingCount} queued` : ""}
         </div>
       )}

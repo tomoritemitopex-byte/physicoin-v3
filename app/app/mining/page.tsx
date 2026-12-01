@@ -27,36 +27,11 @@ function fullShort(h: string | null): string {
   return h.slice(0, 12) + "…" + h.slice(-8);
 }
 
-function xpFrom(s: MiningStats): number {
-  // Duo-style single XP: every entry counts, wins count more — feeds League.
-  return s.accepted_proofs * 10 + s.rounds_won * 50;
-}
 function maxScoreForOrder(n: number): number {
   return 4 * n * (n - 1) + n * n - 1;
 }
 function barCap(order: number): number {
   return Math.max(8, Math.floor(maxScoreForOrder(order) / 6));
-}
-
-function playJuice() {
-  // Sound placeholder — Duo-style pop. Replace src with /sounds/pop.mp3 when asset lands.
-  try {
-    const AC = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext
-      || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return;
-    const ctx = new AC();
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = "sine";
-    o.frequency.value = 880;
-    g.gain.value = 0.12;
-    o.connect(g).connect(ctx.destination);
-    o.start();
-    o.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.08);
-    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.22);
-    o.stop(ctx.currentTime + 0.24);
-    setTimeout(() => ctx.close().catch(() => {}), 300);
-  } catch {}
 }
 
 export default function MiningPage() {
@@ -200,7 +175,6 @@ export default function MiningPage() {
         `Locked in for round ${j.round ?? round?.round ?? "—"} — ticket saved to your wallet. If it is the lowest when the round closes, your handle seals the block.`
       );
       setBounce(true);
-      playJuice();
       setTimeout(() => setBounce(false), 650);
       await load(uid);
     } catch (e) {
@@ -214,16 +188,8 @@ export default function MiningPage() {
 
   const minutes = Math.floor(secondsLeft / 60);
   const seconds = String(secondsLeft % 60).padStart(2, "0");
-  const xp = xpFrom(stats);
-  const level = Math.max(1, Math.floor(xp / 100) + 1);
   const canMine = Boolean(uid && session && round && !busy && submits < 25);
   const barPct = round ? Math.min(100, Math.max(6, Math.round((1 - round.difficulty / barCap(round.lattice_order)) * 100))) : 0;
-  // Juicy earning preview — variable by bar + XP level, no new DB (existing XP + round fields only).
-  const xpBonus = Math.min(0.5, Math.floor(xp / 100) * 0.05);
-  const streakBonus = stats.rounds_won >= 3 ? 0.15 : stats.rounds_won >= 1 ? 0.1 : 0;
-  const barBonus = round ? Math.min(0.12, Math.max(0, (barCap(round.lattice_order) - round.difficulty) * 0.02)) : 0;
-  const variableBonus = xpBonus + streakBonus + barBonus;
-  const totalPreview = (1 + variableBonus).toFixed(2);
 
   return (
     <div className="min-h-screen bg-paper text-ink">
@@ -249,18 +215,6 @@ export default function MiningPage() {
             <p className="mt-2 max-w-[560px] text-[14px] leading-relaxed text-ink/60">
               Tap once — we grind 64 tickets behind the scenes and keep your best. <span className="font-semibold text-ink/80">Lower ticket wins</span> when the round closes. Prefer invisible? Just post on Board.
             </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="rounded-2xl border border-sky/25 bg-white px-4 py-3 text-center shadow-sm">
-              <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Your XP</p>
-              <p className="font-display text-2xl font-black tabular-nums">{xp}</p>
-              <p className="font-mono text-[10px] text-ink/65">→ feeds League</p>
-            </div>
-            <div className="hidden rounded-2xl bg-ink px-4 py-3 text-center text-white sm:block">
-              <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">Streak</p>
-              <p className="font-display text-[13px] font-bold">Protected</p>
-              <p className="font-mono text-[10px] text-white/60">never wipes</p>
-            </div>
           </div>
         </div>
 
@@ -309,23 +263,17 @@ export default function MiningPage() {
           </div>
         </section>
 
-        {/* Juicy earning preview — additive, no new DB: bar + XP level → variable total */}
-        <section className="mt-4 rounded-[20px] border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-amber-50 p-4 sm:p-5 shadow-sm">
-          <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-amber-700">Earning preview · before you tap</p>
+        {/* Reward truth — no XP, streak, difficulty, bar, or session bonus changes payout */}
+        <section className="mt-4 rounded-[20px] border border-ink/10 bg-white p-4 sm:p-5 shadow-sm">
+          <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-ink/65">Reward · this round</p>
           <p className="font-display mt-1 text-[15px] font-black leading-snug tracking-tight">
-            If you win this round: <span className="text-amber-700">+1 PHY</span> + streak × + invite bonus
-            <span className="ml-2 rounded-full bg-ink px-2.5 py-1 font-mono text-[11px] font-black text-white tabular-nums">→ {totalPreview} PHY total</span>
+            If your ticket is lowest and reward eligibility is met, this round pays{" "}
+            <span className="font-bold text-ink">1 $PHY</span> to your handle. Wallet balance is capped at{" "}
+            <span className="font-bold text-ink">10,000 $PHY</span>; a capped wallet does not receive additional balance.
           </p>
-          <div className="mt-2 flex flex-wrap gap-1.5 font-mono text-[11px]">
-            <span className="rounded-full border border-ink/10 bg-white px-2.5 py-1"><span className="font-bold">+1.00</span> base</span>
-            <span className="rounded-full border border-ink/10 bg-white px-2.5 py-1"><span className="font-bold">+{xpBonus.toFixed(2)}</span> XP Lv.{level} {xpBonus > 0 ? "· " + xp + " XP" : "· tap to level"}</span>
-            <span className="rounded-full border border-ink/10 bg-white px-2.5 py-1"><span className="font-bold">+{streakBonus.toFixed(2)}</span> streak {stats.rounds_won ? `· ${stats.rounds_won} win${stats.rounds_won > 1 ? "s" : ""}` : "· win to unlock"}</span>
-            <span className="rounded-full border border-ink/10 bg-white px-2.5 py-1"><span className="font-bold">+{barBonus.toFixed(2)}</span> bar {round ? `· ${round.difficulty} bar (${barPct}% lane)` : "· syncing bar"}</span>
-            <span className="rounded-full border border-forest/20 bg-forest/10 px-2.5 py-1 font-bold text-forest">+0.50 / invite · their 1st win</span>
-          </div>
           <p className="mt-2 font-mono text-[11px] leading-relaxed text-ink/60">
-            Variable by <span className="font-bold text-ink/80">bar</span> (harder bar +{`0.02`}/pt) + <span className="font-bold text-ink/80">XP Lv.{level}</span> — 1 PHY capped at 25 entries/round · session-gated.
-            {submits >= 25 ? " Cap hit — wait next round." : submits >= 20 ? ` ${25 - submits} taps left this round.` : ""}
+            If you were invited, your inviter receives a separate <span className="font-bold text-ink">0.5 $PHY first-win reward</span> when actually paid.{" "}
+            No XP, streak, difficulty, bar, or session bonus changes payout. Submitting a ticket does not mean you won.
           </p>
         </section>
 
@@ -335,10 +283,7 @@ export default function MiningPage() {
             <div className="min-w-0">
               <p className="font-display text-[18px] font-black tracking-tight">Tap to mine</p>
               <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
-                We deal 64 behind the tap and keep your best. <span className="font-semibold text-ink/80">+10 XP per entry</span>, +50 on a win — XP feeds the League.
-              </p>
-              <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-700">
-                <span>🛡️</span> Streak protected — miss a day, XP stays. Hit 3 days for shield.
+                We deal 64 behind the tap and keep your best. Lowest ticket at close takes the round.
               </p>
             </div>
             <div className="shrink-0 sm:w-[340px]">
@@ -393,7 +338,6 @@ export default function MiningPage() {
               )}
             </div>
           )}
-          {/* sound placeholder note + tiny league preview */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-ink/8 pt-3 font-mono text-[11px] text-ink/65">
             <span>Lower ticket wins · entries reset every round</span>
             <span className="tabular-nums">

@@ -65,13 +65,13 @@ export default function LiveVote({
       });
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.ok !== false) {
-        // The eighth yes is the whole product: the change goes green and a
-        // block seals. Give that moment the screen instead of a toast.
+        // j.promoted === true means weighted quorum was reached: the change is
+        // confirmed and can enter a later mined block. Show that moment.
         if (j.promoted) {
           setSealed(true);
           setTimeout(() => router.refresh(), 3500);
         } else {
-          setMsg(v === "YES" ? "Counted — one more classmate." : "Counted.");
+          setMsg(v === "YES" ? "Counted — weight recorded." : "Counted.");
           router.refresh();
         }
       } else {
@@ -92,8 +92,8 @@ export default function LiveVote({
         </div>
         <p className="mt-5 font-display text-[42px] leading-none">SEALED.</p>
         <p className="mx-auto mt-3 max-w-[32ch] text-sm leading-6 text-ink/70">
-          {required} classmates agreed on <span className="font-bold">{event.venue}</span>. That change now rides into the
-          next block — and the block can&apos;t be quietly edited afterwards.
+          Quorum reached on <span className="font-bold">{event.venue}</span>. This change is confirmed and can enter a
+          later mined block.
         </p>
         <a href="/live" className="brutal-btn brutal-btn--ink mt-5">
           watch it land on the chain →
@@ -118,7 +118,7 @@ export default function LiveVote({
         <div className="flex items-end justify-between gap-2">
           <span className="kicker">agreed</span>
           <span className="font-mono text-sm font-bold tabular-nums">
-            {yes}/{required} <span className="font-normal text-ink/65">classmates</span>
+            {yes}/{required} <span className="font-normal text-ink/65">weight</span>
           </span>
         </div>
         <div
@@ -127,14 +127,16 @@ export default function LiveVote({
           aria-valuenow={pct}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label={`${yes} of ${required} classmates agreed`}
+          aria-label={`${yes} of ${required} weight for quorum`}
         >
           <div className={`h-full ${done ? "bg-lime" : "bg-blue"}`} style={{ width: `${pct}%` }} />
         </div>
         <p className="mt-2 font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-ink/55">
           {done
-            ? "✓ confirmed — sealed into the chain"
-            : `${Math.max(0, required - yes)} more for the green tick`}
+            ? tally.status === "verified"
+              ? "✓ confirmed · already in a verified block"
+              : "✓ confirmed · awaiting block"
+            : `${Math.max(0, required - yes)} weight for quorum`}
         </p>
       </div>
 
@@ -168,7 +170,7 @@ export default function LiveVote({
 
       <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.1em] text-ink/65">
         {roundNumber != null
-          ? `block #${roundNumber} is open — a confirmed change rides in it`
+          ? `block #${roundNumber} is open — a confirmed change can enter it`
           : "the chain is catching up"}
       </p>
     </div>
