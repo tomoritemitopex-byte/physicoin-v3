@@ -85,4 +85,10 @@ if (unguarded.length) {
   for (const u of unguarded) console.log(`      unguarded uuid param -> ${u}`);
 }
 
+const timetableRoute = readFileSync(resolve(root, "app/api/timetable/route.ts"), "utf8");
+ok(
+  "timetable posting never writes open-round block placeholders",
+  !/INSERT\s+INTO\s+physi_block_txs/i.test(timetableRoute),
+);
+
 process.exit(fail ? 1 : 0);
