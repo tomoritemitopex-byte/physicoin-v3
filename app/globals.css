@@ -223,6 +223,11 @@ textarea, select {
 @keyframes brutal-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .brutal-rule { border-color: var(--physi-border); }
 
+/* ============================================================
+   PHYSI cinematic road animations
+   All gated by prefers-reduced-motion (SMIL replaced by CSS).
+   ============================================================ */
+
 /* legacy road art */
 .road-svg { width: 100%; height: 100%; }
 .road-draw { stroke-dasharray: 6 10; animation: road-dash 30s linear infinite; }
@@ -243,9 +248,55 @@ textarea, select {
   100% { transform: scale(1); }
 }
 
+/* RoadStatic: building pending beacon */
+.rs-beacon { animation: rs-beacon 2.2s ease-in-out infinite; }
+@keyframes rs-beacon {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.95; transform: scale(1.12); }
+}
+
+/* RoadStatic: road shimmer (replaces SMIL <animate>) */
+.rs-shimmer { animation: rs-shimmer 4s ease-in-out infinite; }
+@keyframes rs-shimmer {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.85; }
+}
+
+/* RoadStatic: lamp flicker (subtle, night periods) */
+.rs-lamp { animation: rs-lamp 5s ease-in-out infinite alternate; }
+@keyframes rs-lamp {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+
+/* RoadClient: optional camera travel along the road path */
+.rs-camera-travel { animation: rs-camera-travel 20s linear infinite; }
+@keyframes rs-camera-travel {
+  from { transform: translateY(0); }
+  to { transform: translateY(-400); }
+}
+
+/* RoadClient: arrival sequence (first visit only) */
+.rs-arrive { animation: rs-arrive 1.2s cubic-bezier(.22,1,.36,1) both; }
+@keyframes rs-arrive {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   Reduced motion: disable all CSS animations + smooth scroll.
+   SMIL removed entirely from RoadStatic (see RoadStatic.tsx).
+   ============================================================ */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
   .brutal-marquee__track { animation: none; }
+  .rs-beacon, .rs-shimmer, .rs-lamp, .rs-camera-travel, .rs-arrive,
+  .mine-bounce, .seal-pop, .road-draw { animation: none !important; }
 }
 
 /* hide accidental legacy dark page chrome */

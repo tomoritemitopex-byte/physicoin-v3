@@ -3,6 +3,8 @@ import Countdown from "@/components/ui/Countdown";
 import { currentRound, leaderboard, barCap } from "@/lib/domains/rounds";
 import { listEvents } from "@/lib/domains/events";
 import { stats } from "@/lib/domains/misc";
+import { getTally } from "@/lib/domains/votes";
+import LiveRadar from "@/components/road/LiveRadar";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -16,11 +18,48 @@ async function loadLive() {
     listEvents({ limit: 60 }),
     leaderboard(5),
   ]);
+  const evList = events.status === "fulfilled" ? (events.value as any[]) : [];
+  const pending = evList.filter((e) => String(e.status).toLowerCase() === "pending");
+  // Compute real tallies per pending event. Bounded; per-event failure → zero tally, degrade gracefully.
+  const signals = await Promise.all(
+    pending.slice(0, 12).map(async (e) => {
+      let yes = 0;
+      let no = 0;
+      let required = Number(e.required_points) || 0;
+      try {
+        const t = await getTally(String(e.id));
+        yes = Number(t.yes) || 0;
+        no = Number(t.no) || 0;
+        required = Number(t.required) || required;
+      } catch {
+        // degrade gracefully: zero yes/no, required from the event row
+        yes = 0;
+        no = 0;
+        required = Number(e.required_points) || 0;
+      }
+      return {
+        id: String(e.id),
+        title: String(e.title),
+        venue: String(e.venue),
+        event_date: String(e.event_date),
+        event_time: String(e.event_time),
+        status: String(e.status),
+        severity: String(e.severity || ""),
+        scope_type: String(e.scope_type),
+        scope_value: e.scope_value ?? null,
+        yes,
+        no,
+        required,
+        created_at: String(e.created_at || ""),
+      };
+    })
+  );
   return {
     round: round.status === "fulfilled" ? (round.value as Round) : null,
     stat: stat.status === "fulfilled" ? stat.value : null,
-    events: events.status === "fulfilled" ? events.value : [],
+    events: evList,
     leaders: leaders.status === "fulfilled" ? (leaders.value as any[]) : [],
+    signals,
   };
 }
 
@@ -62,7 +101,7 @@ function Stat({ label, value, tone = "" }: { label: string; value: string | numb
 }
 
 export default async function LandingPage() {
-  const { round, stat, events, leaders } = await loadLive();
+  const { round, stat, events, leaders, signals } = await loadLive();
   const verified = Number(stat?.events_by_status?.verified ?? 0);
   const totalEvents = Number(stat?.events ?? events.length ?? 0);
   const users = Number(stat?.users ?? 0);
@@ -219,6 +258,16 @@ export default async function LandingPage() {
             </p>
           </div>
         </section>
+
+        {/* live radar — real pending signals + tallies, above the protocol */}
+        <LiveRadar
+          signals={signals}
+          round={round}
+          onSelect={(signal) => {
+            // Link selected signal to the Feed vote area — real route, no invented page.
+            (window as any).location = `/app#vote`;
+          }}
+        />
 
         {/* protocol */}
         <section className="border-t-[3px] border-ink py-10">

@@ -3,9 +3,6 @@ import { useState, useCallback } from "react";
 import { BUILDINGS } from "@/lib/campus";
 import { PERIODS } from "@/lib/schedule";
 
-const PENDING_KEY = "physi_pending_posts";
-
-// Use first 6 halls as spec says 6 pills — matches PERIODS length, remains inside BUILDINGS data
 const HALLS = BUILDINGS.slice(0, 6);
 const TIMES = PERIODS;
 
@@ -19,16 +16,6 @@ function getCreds(): { uid: string | null; token: string } {
   } catch {
     return { uid: null, token: "" };
   }
-}
-
-function queuePending(o: Record<string, unknown>) {
-  try {
-    const raw = localStorage.getItem(PENDING_KEY);
-    const list = raw ? JSON.parse(raw) : [];
-    const arr = Array.isArray(list) ? list : [];
-    arr.push({ ...o, queuedAt: Date.now() });
-    localStorage.setItem(PENDING_KEY, JSON.stringify(arr));
-  } catch {}
 }
 
 function todayISO(): string {
@@ -101,15 +88,6 @@ export default function QuizPost({
       _mine: true,
     };
 
-    // offline queue preserved — additive, no new tables
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
-      queuePending(payload);
-      setMsg("Offline — queued, will sync when back.");
-      setCourse("");
-      onPosted?.();
-      return;
-    }
-
     setBusy(true);
     setMsg("Posting…");
     try {
@@ -132,16 +110,10 @@ export default function QuizPost({
         setMsg("That notice already exists.");
         return;
       }
-      // invisible mining: timetable edit IS the mine.
-      // Server auto-grinds via _mine flag; also fire client-side best-effort for instant ticket.
-      if (uid && token) {
-        fetch("/api/mining", {
-          method: "POST",
-          headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-          body: JSON.stringify({ user_id: uid }),
-        }).catch(() => {});
-      }
-      setMsg("Posted — mining in background ✓");
+      // Mining outcome surfaces only from the timetable response `mining` field (if present).
+      // Client never fires the mining route directly.
+      const mine = j.mining || null;
+      setMsg(mine ? `Posted — awaiting votes (server ticket via ${mine.via || "auto"}, round ${mine.round || "—"}).` : "Posted — awaiting votes.");
       setCourse("");
       // keep hall/period so posting another is one tap less — but reset to step 1 if user wants fresh
       // auto-close after brief success so feed updates feel instant
@@ -151,16 +123,6 @@ export default function QuizPost({
         reset();
       }, 700);
     } catch (e) {
-      // network failure -> queue offline, preserved
-      const isNetwork = e instanceof TypeError || String((e as Error).message).toLowerCase().includes("fetch");
-      if (isNetwork) {
-        try {
-          queuePending(payload);
-          setMsg("Offline — queued, will sync when back.");
-          onPosted?.();
-          return;
-        } catch {}
-      }
       setMsg(e instanceof Error ? e.message : "Post failed.");
     } finally {
       setBusy(false);
@@ -315,7 +277,7 @@ export default function QuizPost({
           />
           <div className="mt-2 flex items-center justify-between gap-2">
             <span className="font-mono text-[10px] text-ink/60">{course.trim().length}/200</span>
-            <span className="font-mono text-[10px] text-ink/60">posts to /api/timetable + auto-mines</span>
+            <span className="font-mono text-[10px] text-ink/60">posts to /api/timetable · awaits votes</span>
           </div>
           <div className="mt-3 flex items-center gap-2">
             <button

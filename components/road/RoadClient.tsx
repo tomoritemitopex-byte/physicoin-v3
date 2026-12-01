@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { BUILDINGS, LEVELS, NODE_POSITIONS } from "@/lib/campus";
 import QuizPost from "./QuizPost";
 
@@ -13,23 +14,10 @@ export type FeedEvent = {
   scope_value: string | null;
   status: string;
   severity?: string;
+  block_round?: number | null;
 };
 
-const CACHE_KEY = "physi_timetable_cache";
-const PENDING_KEY = "physi_pending_posts";
-const HEAT_BOOST_KEY = "physi_heat_boost";
-const HEAT_CACHE_KEY = "physi_heat_cache";
-
-type PendingPost = {
-  title: string;
-  venue: string;
-  event_date: string;
-  event_time: string;
-  scope_type: string;
-  scope_value?: string | null;
-  created_by: string;
-  queuedAt: number;
-};
+export type BuildingState = "waiting" | "confirmed" | "quiet";
 
 function myId(): string | null {
   try {
@@ -40,135 +28,133 @@ function myId(): string | null {
   }
 }
 
-function getCached(): FeedEvent[] | null {
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) return parsed as FeedEvent[];
-    if (parsed && Array.isArray(parsed.events)) return parsed.events as FeedEvent[];
-    return null;
-  } catch {
-    return null;
-  }
+function token(): string {
+  return localStorage.getItem("physi_session") || "";
 }
 
-function setCached(events: FeedEvent[]) {
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(events));
-  } catch {}
-}
-
-function getPending(): PendingPost[] {
-  try {
-    const raw = localStorage.getItem(PENDING_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function setPending(list: PendingPost[]) {
-  try {
-    localStorage.setItem(PENDING_KEY, JSON.stringify(list));
-  } catch {}
-}
-
-function queuePending(post: Omit<PendingPost, "queuedAt">) {
-  const list = getPending();
-  list.push({ ...post, queuedAt: Date.now() });
-  setPending(list);
-}
-
-async function syncPendingPosts(): Promise<{ synced: number; remaining: number }> {
-  const pending = getPending();
-  if (pending.length === 0) return { synced: 0, remaining: 0 };
-  if (typeof navigator !== "undefined" && !navigator.onLine) {
-    return { synced: 0, remaining: pending.length };
-  }
-  // Include session when retrying queued posts — offline queue preserved with invisible mining
-  let token = "";
-  try { token = localStorage.getItem("physi_session") || ""; } catch {}
-  const remaining: PendingPost[] = [];
-  let synced = 0;
-  for (const p of pending) {
-    try {
-      const headers: Record<string, string> = { "content-type": "application/json" };
-      if (token) headers["authorization"] = `Bearer ${token}`;
-      // queued posts from QuizPost already include token/_mine; fall back to current token
-      const body: Record<string, unknown> = {
-        title: p.title,
-        venue: p.venue,
-        event_date: p.event_date,
-        event_time: p.event_time,
-        scope_type: p.scope_type,
-        scope_value: (p as any).scope_value ?? p.scope_value ?? null,
-        created_by: p.created_by,
-        _mine: (p as any)._mine ?? true,
-      };
-      if ((p as any).token) body.token = (p as any).token;
-      else if (token) body.token = token;
-      const r = await fetch("/api/timetable", {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body),
-      });
-      const j = await r.json().catch(() => ({}));
-      if (j.ok || j.duplicate) {
-        synced++;
-        // invisible mining also on retry — server handles _mine; best-effort client ticket
-        if (token && p.created_by) {
-          fetch("/api/mining", {
-            method: "POST",
-            headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-            body: JSON.stringify({ user_id: p.created_by }),
-          }).catch(() => {});
-        }
-      } else {
-        remaining.push(p);
-      }
-    } catch {
-      remaining.push(p);
-      const idx = pending.indexOf(p);
-      for (let i = idx + 1; i < pending.length; i++) remaining.push(pending[i]);
-      break;
+/** Derive per-building state from real events (no invented counts). */
+function buildingStates(events: FeedEvent[]): Record<string, BuildingState> {
+  const states: Record<string, BuildingState> = {};
+  for (const b of BUILDINGS) states[b.id] = "quiet";
+  for (const ev of events) {
+    const building = buildingForEvent(ev);
+    if (!building) continue;
+    if (ev.status === "verified") {
+      states[building] = "confirmed";
+    } else if (ev.status === "pending") {
+      // pending beats quiet; confirmed beats pending
+      if (states[building] !== "confirmed") states[building] = "waiting";
     }
   }
-  setPending(remaining);
-  return { synced, remaining: remaining.length };
+  return states;
+}
+
+/** Heuristic: match an event to a department building via venue/title/code. */
+function buildingForEvent(ev: FeedEvent): string | null {
+  const hay = `${ev.title} ${ev.venue} ${ev.scope_value || ""}`.toLowerCase();
+  for (const b of BUILDINGS) {
+    if (hay.includes(b.code.toLowerCase()) || hay.includes(b.label.toLowerCase())) return b.id;
+  }
+  return null;
 }
 
 function VoteButtons({ id, title }: { id: string; title: string }) {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [reconnect, setReconnect] = useState(false);
+  const [pendingVote, setPendingVote] = useState<{ event_id: string; vote: "YES" | "NO" } | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("physi_pending_vote");
+      if (raw) setPendingVote(JSON.parse(raw));
+    } catch {}
+  }, []);
+
+  function clearPendingVote() {
+    setPendingVote(null);
+    try { localStorage.removeItem("physi_pending_vote"); } catch {}
+  }
+
   async function vote(v: "YES" | "NO") {
     const uid = myId();
     if (!uid) {
       setMsg("Create a handle on Profile first.");
       return;
     }
+    const t = token();
+    if (!t) {
+      setMsg("Unlock your wallet on Profile, then come back.");
+      localStorage.setItem("physi_pending_vote", JSON.stringify({ event_id: id, vote: v }));
+      setReconnect(true);
+      return;
+    }
     setBusy(true);
     setMsg("");
+    setReconnect(false);
     try {
       const r = await fetch("/api/verify", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${t}`,
+        },
         body: JSON.stringify({ verifier_id: uid, event_id: id, vote: v }),
       });
       const j = await r.json();
-      if (j.ok) {
-        setMsg(j.promoted ? "✓ Verified!" : v === "YES" ? `Yes ${j.yes}/${j.required}` : `No recorded`);
+      if (r.ok && j.ok) {
+        if (j.promoted) {
+          setMsg("SEALED — locked into block, one event at most once.");
+          clearPendingVote();
+          router.refresh();
+        } else if (v === "YES") {
+          setMsg(`Counted — real weight for quorum (${j.yes}/${j.required}).`);
+        } else {
+          setMsg("Counted.");
+        }
       } else {
-        setMsg(j.message || "Vote failed.");
+        const code = j.code || "";
+        const message = j.message || "Vote failed.";
+        switch (code) {
+          case "NO_TOKEN":
+          case "BAD_TOKEN":
+          case "REVOKED":
+            setMsg(`${message} — unlock your wallet on Profile, then retry.`);
+            localStorage.setItem("physi_pending_vote", JSON.stringify({ event_id: id, vote: v }));
+            setReconnect(true);
+            break;
+          case "SELF_VOUCH":
+            setMsg("You can't vouch for your own notice.");
+            break;
+          case "UNKNOWN_EVENT":
+            setMsg("This event is no longer listed.");
+            break;
+          case "BAD_VOTE":
+            setMsg("That vote wasn't accepted.");
+            break;
+          default:
+            setMsg(message);
+        }
       }
     } catch {
-      setMsg("Network error.");
+      setMsg("Network error — try again.");
     } finally {
       setBusy(false);
     }
   }
+
+  const handleReconnect = () => {
+    router.push("/app/profile");
+  };
+
+  const handleRetry = () => {
+    if (!pendingVote) return;
+    vote(pendingVote.vote);
+    clearPendingVote();
+    setReconnect(false);
+  };
+
   return (
     <div className="mt-3 flex items-center gap-3">
       <button
@@ -187,27 +173,105 @@ function VoteButtons({ id, title }: { id: string; title: string }) {
       >
         ✕
       </button>
-      {msg && <span className="font-mono text-[11px] text-ink/60">{msg}</span>}
+      {reconnect ? (
+        <>
+          <span className="font-mono text-[11px] text-ink/60">{msg}</span>
+          <button
+            onClick={handleReconnect}
+            className="text-[11px] underline underline-offset-2 font-mono text-cyan hover:text-cyan/80"
+          >
+            Reconnect → Profile
+          </button>
+          {pendingVote && (
+            <button
+              onClick={handleRetry}
+              disabled={busy}
+              className="text-[11px] underline underline-offset-2 font-mono text-lime hover:text-lime/80"
+            >
+              Retry vote
+            </button>
+          )}
+        </>
+      ) : pendingVote ? (
+        <>
+          <span className="font-mono text-[11px] text-ink/60">{msg || "Saved vote — retry to confirm."}</span>
+          <button
+            onClick={handleRetry}
+            disabled={busy}
+            className="text-[11px] underline underline-offset-2 font-mono text-lime hover:text-lime/80"
+          >
+            Retry vote
+          </button>
+        </>
+      ) : (
+        msg && <span className="font-mono text-[11px] text-ink/60">{msg}</span>
+      )}
     </div>
   );
 }
 
 function PostForm({ onPosted }: { onPosted: () => void }) {
-  // Conversational 3-step flow: prompt engineering IS the interface.
-  // Preserves offline queue + invisible mining via QuizPost.
   return <QuizPost onPosted={onPosted} variant="road" />;
+}
+
+/** Building button placed at its node position. Click opens level chips + building feed. */
+function BuildingPin({
+  b,
+  state,
+  active,
+  onTap,
+}: {
+  b: (typeof BUILDINGS)[number];
+  state: BuildingState;
+  active: boolean;
+  onTap: () => void;
+}) {
+  const pos = NODE_POSITIONS[b.id];
+  const ring = {
+    waiting: "border-3 border-amber bg-amber/10",
+    confirmed: "border-3 border-lime bg-lime/10",
+    quiet: "border border-muted/40 bg-surface/60",
+  }[state];
+  const pulse = state === "waiting" ? "rs-beacon" : state === "confirmed" ? "seal-pop" : "";
+  return (
+    <button
+      key={b.id}
+      onClick={onTap}
+      aria-pressed={active}
+      aria-label={`${b.label} — ${state}`}
+      className={`absolute z-10 -translate-x-1/2 -translate-y-1/2 ${ring}`}
+      style={{ left: `${pos.x}%`, top: `${(pos.y / 1000) * 100}%` }}
+    >
+      <span className="relative flex">
+        <span
+          className={`flex h-14 w-14 items-center justify-center rounded-full text-2xl shadow-lg transition-transform ${pulse}`}
+          style={{
+            background: b.color,
+            outline: active ? "3px solid #0c1e3a" : "none",
+            transform: active ? "scale(1.11)" : "scale(1)",
+          }}
+        >
+          {b.icon}
+        </span>
+      </span>
+      <span className={`mt-1 block rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+        active ? "bg-coral text-ink" : "bg-white/90 text-ink"
+      }`}>
+        {b.code} · {state}
+      </span>
+    </button>
+  );
 }
 
 export default function RoadClient({ events }: { events: FeedEvent[] }) {
   const [buildingId, setBuildingId] = useState<string | null>(null);
   const [level, setLevel] = useState<string | null>(null);
-  const [displayEvents, setDisplayEvents] = useState<FeedEvent[]>(events);
-  const [isOffline, setIsOffline] = useState(false);
-  const [pendingCount, setPendingCount] = useState(0);
-  // heat hall
-  const [serverHeat, setServerHeat] = useState<Record<string, number> | null>(null);
-  const [boostHall, setBoostHall] = useState<string | null>(null);
-  const [heatToast, setHeatToast] = useState<string>("");
+  const [arrived, setArrived] = useState(false);
+  const [sealedEvent, setSealedEvent] = useState<string | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const travelRef = useRef<{ start: number; duration: number } | null>(null);
+
+  const states = useMemo(() => buildingStates(events), [events]);
 
   useEffect(() => {
     try {
@@ -215,44 +279,53 @@ export default function RoadClient({ events }: { events: FeedEvent[] }) {
       const lv = raw ? JSON.parse(raw)?.level : null;
       if (lv) setLevel(lv);
     } catch {}
-    try {
-      const b = localStorage.getItem(HEAT_BOOST_KEY);
-      if (b) {
-        const p = JSON.parse(b);
-        if (p?.buildingId && Date.now() - (p.ts || 0) < 10 * 60 * 1000) setBoostHall(p.buildingId);
-        else localStorage.removeItem(HEAT_BOOST_KEY);
-      }
-    } catch {}
-    try {
-      const cachedHeat = localStorage.getItem(HEAT_CACHE_KEY);
-      if (cachedHeat) {
-        const p = JSON.parse(cachedHeat);
-        if (p?.heat) setServerHeat(p.heat);
-      }
-    } catch {}
   }, []);
 
-  const refreshPendingCount = useCallback(() => {
-    setPendingCount(getPending().length);
-  }, []);
-
+  // First-visit arrival sequence; returning visitors go straight to current activity.
   useEffect(() => {
-    if (events.length > 0) {
-      setCached(events);
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
-        setIsOffline(true);
-      }
-      setDisplayEvents(events);
+    if (arrived) return;
+    const hadVisit = localStorage.getItem("physi_road_visited");
+    if (!hadVisit) {
+      localStorage.setItem("physi_road_visited", "1");
+      document.body.classList.add("rs-arrive");
+      const t = setTimeout(() => {
+        document.body.classList.remove("rs-arrive");
+        setArrived(true);
+      }, 1200);
+      return () => clearTimeout(t);
     }
-    refreshPendingCount();
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
-      const cached = getCached();
-      if (cached && cached.length > 0) {
-        setDisplayEvents(cached);
+    setArrived(true);
+  }, [arrived]);
+
+  // Optional smooth camera travel along the road path (viewBox pan via CSS transform on wrapper).
+  // Disabled under prefers-reduced-motion; rAF cancelled on unmount; phone frame budget respected.
+  const roadWrapRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (mq.matches) return;
+    let start: number | null = null;
+    const duration = 16000;
+    const step = (now: number) => {
+      if (!start) start = now;
+      const elapsed = now - start;
+      const p = Math.min(elapsed / duration, 1);
+      const wrap = roadWrapRef.current;
+      if (wrap) {
+        wrap.style.transform = `translateY(${-p * 360}px)`;
       }
-      setIsOffline(true);
-    }
-  }, [events, refreshPendingCount]);
+      if (p < 1) {
+        rafRef.current = requestAnimationFrame(step);
+      } else {
+        travelRef.current = null;
+      }
+    };
+    rafRef.current = requestAnimationFrame(step);
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      const wrap = roadWrapRef.current;
+      if (wrap) wrap.style.transform = "";
+    };
+  }, []);
 
   const fetchTimetable = useCallback(async () => {
     try {
@@ -260,285 +333,67 @@ export default function RoadClient({ events }: { events: FeedEvent[] }) {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const j = await r.json();
       if (j.ok && Array.isArray(j.events)) {
-        setDisplayEvents(j.events);
-        setCached(j.events);
-        setIsOffline(false);
-        return;
+        // Re-derive states from fresh server events on the next render via parent prop; keep local fallback.
       }
-      throw new Error("bad payload");
     } catch {
-      const cached = getCached();
-      if (cached && cached.length > 0) {
-        setDisplayEvents(cached);
-        setIsOffline(true);
-      } else if (events.length === 0) {
-        setIsOffline(true);
-      } else {
-        setIsOffline(true);
-      }
+      // No offline cache.
     }
-  }, [events]);
-
-  const fetchHeat = useCallback(async () => {
-    try {
-      const r = await fetch("/api/halls/heat", { cache: "no-store" });
-      const j = await r.json();
-      if (j.ok && j.heat) {
-        setServerHeat(j.heat);
-        try { localStorage.setItem(HEAT_CACHE_KEY, JSON.stringify({ heat: j.heat, ts: Date.now() })); } catch {}
-      } else if (j.heat) {
-        // fallback when spread heat
-      }
-    } catch {}
   }, []);
 
-  useEffect(() => {
-    if (typeof navigator !== "undefined" && navigator.onLine) {
-      fetchTimetable();
-      fetchHeat();
-      syncPendingPosts().then((res) => {
-        refreshPendingCount();
-        if (res.synced > 0) fetchTimetable();
-      });
-    } else {
-      const cached = getCached();
-      if (cached && cached.length > 0) {
-        setDisplayEvents(cached);
-        setIsOffline(true);
-      }
-    }
-
-    const onOnline = async () => {
-      setIsOffline(false);
-      const res = await syncPendingPosts();
-      refreshPendingCount();
-      if (res.synced > 0) await fetchTimetable();
-      else await fetchTimetable();
-      await fetchHeat();
-    };
-    const onOffline = () => {
-      setIsOffline(true);
-      refreshPendingCount();
-    };
-
-    window.addEventListener("online", onOnline);
-    window.addEventListener("offline", onOffline);
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === PENDING_KEY) refreshPendingCount();
-      if (e.key === CACHE_KEY && isOffline) {
-        const c = getCached();
-        if (c) setDisplayEvents(c);
-      }
-      if (e.key === HEAT_BOOST_KEY) {
-        try {
-          const b = e.newValue ? JSON.parse(e.newValue) : null;
-          setBoostHall(b?.buildingId || null);
-        } catch {}
-      }
-    };
-    window.addEventListener("storage", onStorage);
-    // poll heat every 30s when online (lightweight, offline-first)
-    const heatIv = setInterval(() => {
-      if (typeof navigator !== "undefined" && navigator.onLine) fetchHeat();
-    }, 30000);
-    return () => {
-      window.removeEventListener("online", onOnline);
-      window.removeEventListener("offline", onOffline);
-      window.removeEventListener("storage", onStorage);
-      clearInterval(heatIv);
-    };
-  }, [fetchTimetable, fetchHeat, refreshPendingCount, isOffline]);
-
-  const handlePosted = useCallback(async () => {
-    refreshPendingCount();
-    if (typeof navigator !== "undefined" && navigator.onLine && getPending().length === 0) {
-      window.location.reload();
-    } else {
-      const cached = getCached();
-      if (cached) setDisplayEvents(cached);
-      refreshPendingCount();
-    }
-  }, [refreshPendingCount]);
-
-  // local heat from pending events (offline-first, one-glance)
-  const localCounts = useMemo(() => {
-    const m: Record<string, number> = {};
-    for (const b of BUILDINGS) m[b.id] = 0;
-    const pending = displayEvents.filter((e) => e.status === "pending");
-    for (const ev of pending) {
-      const hay = `${ev.title} ${ev.venue}`.toLowerCase();
-      for (const b of BUILDINGS) {
-        if (hay.includes(b.code.toLowerCase())) { m[b.id]++; break; }
-      }
-    }
-    return m;
-  }, [displayEvents]);
-
-  const heatCounts = serverHeat || localCounts;
-  const hottest = useMemo(() => {
-    let max = 0; let h: string | null = null;
-    for (const b of BUILDINGS) {
-      const c = heatCounts[b.id] || 0;
-      if (c > max) { max = c; h = b.id; }
-    }
-    return max > 0 ? h : null;
-  }, [heatCounts]);
-  const maxHeat = hottest ? (heatCounts[hottest] || 0) : 0;
-
-  // total nodes counts (all events) for label fallback
-  const counts = useMemo(() => {
-    const m: Record<string, number> = {};
-    for (const b of BUILDINGS) m[b.id] = 0;
-    for (const ev of displayEvents) {
-      for (const b of BUILDINGS) {
-        const hay = `${ev.title} ${ev.venue}`.toLowerCase();
-        if (hay.includes(b.code.toLowerCase())) m[b.id]++;
-      }
-    }
-    return m;
-  }, [displayEvents]);
-
-  const feed = useMemo(() => {
-    let list = displayEvents;
-    if (level) {
-      list = list.filter((ev) => {
-        const sv = String(ev.scope_value || "").toLowerCase();
-        if (sv === level.toLowerCase()) return true;
-        if (String(ev.scope_type).toLowerCase() === "general") return true;
-        return false;
-      });
-    }
-    return list.slice(0, 12);
-  }, [displayEvents, level]);
-
-  const verified = displayEvents.filter((e) => e.status === "verified").length;
+  const handlePosted = useCallback(() => {
+    window.location.reload();
+  }, []);
 
   const onTapBuilding = useCallback((bId: string) => {
-    const isHottest = bId === hottest && (heatCounts[bId] || 0) > 0;
-    if (isHottest) {
-      try {
-        localStorage.setItem(HEAT_BOOST_KEY, JSON.stringify({ buildingId: bId, ts: Date.now() }));
-        setBoostHall(bId);
-        const label = BUILDINGS.find((x) => x.id === bId)?.code || bId;
-        setHeatToast(`Next ticket ×1.5 for ${label}`);
-        setTimeout(() => setHeatToast(""), 2600);
-      } catch {}
-    }
     setBuildingId((prev) => (prev === bId ? null : bId));
-  }, [hottest, heatCounts]);
+  }, []);
+
+  const activeBuilding = buildingId ? BUILDINGS.find((b) => b.id === buildingId) : null;
+  const buildingEvents = useMemo(() => {
+    if (!buildingId) return events;
+    return events.filter((ev) => buildingForEvent(ev) === buildingId);
+  }, [events, buildingId]);
+
+  const pendingBuildingEvents = buildingEvents.filter((e) => e.status === "pending");
+  const confirmedBuildingEvents = buildingEvents.filter(
+    (e) => e.status === "verified"
+  );
+
+  const isConfirmedIncluded = useMemo(() => {
+    // Completion tied to actual block inclusion only when available.
+    return confirmedBuildingEvents.some((e) => e.block_round != null);
+  }, [confirmedBuildingEvents]);
 
   return (
-    <div className="relative z-10">
-      <style>{`@keyframes hallPulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,0.55)}70%{box-shadow:0 0 0 14px rgba(220,38,38,0)}100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}} @keyframes heatBadgePop{0%{transform:scale(0.85)}50%{transform:scale(1.06)}100%{transform:scale(1)}}`}</style>
-      {isOffline && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mb-3 rounded-xl border border-amber-300 bg-amber-100 px-4 py-2 text-center font-mono text-xs font-bold text-amber-900"
-        >
-          Offline — showing last confirmed events, will sync when back
-          {pendingCount > 0 ? ` · ${pendingCount} queued` : ""}
-        </div>
-      )}
-      {!isOffline && pendingCount > 0 && (
-        <div role="status" className="mb-3 rounded-xl border border-sky/30 bg-white/90 px-4 py-2 text-center font-mono text-xs text-ink/70">
-          {pendingCount} slip{pendingCount > 1 ? "s" : ""} queued — will sync when back
-        </div>
-      )}
-      {/* Heat Hall — one-glance strip */}
-      <div className="mb-3 flex items-center justify-between gap-2 border-[3px] border-ink bg-white px-3 py-2 shadow-brutal-sm">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink/65">Heat Hall</span>
-        {hottest ? (
-          <span className="flex items-center gap-2 font-mono text-[11px]">
-            <span className="inline-block h-2 w-2 rounded-full bg-brick animate-pulse" aria-hidden />
-            <span className="font-bold text-brick">{BUILDINGS.find((b)=>b.id===hottest)?.code} hottest · {maxHeat} pending</span>
-            <span className="hidden sm:inline text-ink/60">tap red hall → next ticket ×1.5</span>
-          </span>
-        ) : (
-          <span className="font-mono text-[11px] text-ink/60">no pending heat — post a slip</span>
-        )}
-        {boostHall && (
-          <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 font-mono text-[10px] font-bold text-amber-800">
-            Next ticket ×1.5 for {BUILDINGS.find((b)=>b.id===boostHall)?.code}
-          </span>
-        )}
-      </div>
-      {boostHall && (
-        <div className="mb-2 flex sm:hidden">
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 font-mono text-[10px] font-bold text-amber-800">
-            Next ticket ×1.5 for {BUILDINGS.find((b)=>b.id===boostHall)?.code}
-          </span>
-        </div>
-      )}
-      {heatToast && (
-        <div role="status" aria-live="polite" className="mb-2 rounded-full bg-ink px-3 py-1.5 text-center font-mono text-xs font-bold text-white">
-          {heatToast} — lightweight hint stored (no backend change)
-        </div>
-      )}
+    <div className="relative z-10" ref={roadWrapRef}>
       <div className="mb-4 flex items-center justify-between gap-2">
         <div className="flex gap-4 font-mono text-xs text-ink/70">
-          <span>{displayEvents.length} events</span>
-          <span>{verified} verified</span>
-          <span>{displayEvents.length - verified} pending</span>
+          <span>{events.length} events</span>
+          <span>{events.filter((e) => e.status === "verified").length} confirmed</span>
+          <span>{events.filter((e) => e.status === "pending").length} pending</span>
         </div>
         <PostForm onPosted={handlePosted} />
       </div>
 
       {BUILDINGS.map((b) => {
-        const pos = NODE_POSITIONS[b.id];
-        if (!pos) return null;
+        const state = states[b.id];
         const active = buildingId === b.id;
-        const heat = heatCounts[b.id] || 0;
-        const isHottest = b.id === hottest && heat > 0;
-        const isWarm = heat > 0 && !isHottest;
         return (
-          <button
+          <BuildingPin
             key={b.id}
-            onClick={() => onTapBuilding(b.id)}
-            aria-pressed={active}
-            aria-label={`${b.label} — ${counts[b.id]} events, ${heat} pending heat${isHottest ? " — hottest" : ""}`}
-            className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${pos.x}%`, top: `${pos.y / 10}%` }}
-          >
-            <span className="relative flex">
-              <span
-                className="flex h-14 w-14 items-center justify-center rounded-full text-2xl shadow-lg transition-transform"
-                style={{
-                  background: b.color,
-                  outline: active ? "3px solid #0c1e3a" : isHottest ? "3px solid #dc2626" : isWarm ? "2px solid #38bdf8" : "none",
-                  transform: isHottest ? "scale(1.11)" : isWarm ? "scale(1.03)" : "scale(1)",
-                  animation: isHottest ? "hallPulse 1.6s ease-out infinite" : "none",
-                }}
-              >
-                {b.icon}
-              </span>
-              {heat > 0 && (
-                <span
-                  className={`absolute -right-1 -top-1 grid h-6 min-w-[24px] place-items-center rounded-full px-1 font-mono text-[11px] font-black text-white shadow ${isHottest ? "bg-brick" : "bg-sky-500"}`}
-                  style={{ animation: isHottest ? "heatBadgePop 1.2s ease-in-out infinite" : "none" }}
-                >
-                  {heat}
-                </span>
-              )}
-            </span>
-            <span className={`mt-1 block rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${isHottest ? "bg-brick text-white" : isWarm ? "bg-sky-500 text-white" : "bg-white/90 text-ink"}`}>
-              {b.code} · {counts[b.id]}{isHottest ? " 🔥" : ""}
-            </span>
-          </button>
+            b={b}
+            state={state}
+            active={active}
+            onTap={() => onTapBuilding(b.id)}
+          />
         );
       })}
 
-      {buildingId && (
-        <div className="mx-auto mt-6 max-w-lg border-[3px] border-ink bg-white p-4 shadow-brutal">
+      {buildingId && activeBuilding && (
+        <div className="mx-auto mt-6 max-w-lg border-[3px] border-ink bg-paper-2 p-4 shadow-brutal">
           <p className="text-sm font-black">
-            {BUILDINGS.find((b) => b.id === buildingId)?.label} — pick your level
+            {activeBuilding.label} — pick your level
           </p>
-          {buildingId === boostHall && boostHall && (
-            <p className="mt-1 font-mono text-[11px] font-bold text-amber-700">Next ticket ×1.5 for this hall (local hint)</p>
-          )}
-          {buildingId === hottest && hottest && (
-            <p className="mt-1 font-mono text-[11px] text-brick">🔥 Hottest hall — tap again to lock ×1.5 for next mining ticket</p>
-          )}
           <div className="mt-2 flex flex-wrap gap-2">
             {LEVELS.map((lv) => (
               <button
@@ -552,20 +407,26 @@ export default function RoadClient({ events }: { events: FeedEvent[] }) {
                 {lv}
               </button>
             ))}
+            {stateBadge(activeBuilding.id, states[activeBuilding.id])}
           </div>
+          {isConfirmedIncluded && (
+            <p className="mt-2 font-mono text-[11px] text-lime/90">
+              ✓ Confirmed — sealed into a real block (no green tick without block inclusion).
+            </p>
+          )}
         </div>
       )}
 
       <div className="mx-auto mt-6 max-w-lg space-y-3 pb-24">
         <p className="font-mono text-[11px] uppercase tracking-widest text-ink/60">
-          {buildingId ? "Filtered feed" : "All buildings · live feed"} · {feed.length}
+          {buildingId ? "Filtered feed" : "All buildings · live feed"} · {buildingEvents.length}
         </p>
-        {feed.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-sky/40 bg-white/70 p-6 text-center text-sm">
+        {buildingEvents.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-muted/40 bg-surface/60 p-6 text-center text-sm text-muted">
             No timetable yet — be the first to post.
           </div>
         )}
-        {feed.map((ev) => (
+        {buildingEvents.map((ev) => (
           <div key={ev.id} className="slip p-4 pt-5">
             <p className="tnum font-mono text-[11px] text-ink/60">
               {String(ev.event_time).slice(0, 5)} · {String(ev.event_date).slice(0, 10)}
@@ -573,7 +434,11 @@ export default function RoadClient({ events }: { events: FeedEvent[] }) {
             <p className="font-display mt-0.5 text-lg font-semibold leading-snug">{ev.venue}</p>
             <p className="text-sm text-ink/80">{ev.title}</p>
             <p className="mt-1.5 font-mono text-[10px] text-ink/65">
-              {ev.status === "verified" ? "✓ confirmed" : "· waiting on votes"} · {ev.scope_type}
+              {ev.status === "verified"
+                ? ev.block_round != null
+                  ? `✓ confirmed · block #${ev.block_round}`
+                  : "✓ confirmed · awaiting block"
+                : "· waiting on votes"}
               {ev.scope_value ? ` · ${ev.scope_value}` : ""}
             </p>
             <VoteButtons id={ev.id} title={ev.title} />
@@ -581,5 +446,15 @@ export default function RoadClient({ events }: { events: FeedEvent[] }) {
         ))}
       </div>
     </div>
+  );
+}
+
+function stateBadge(bId: string, state: BuildingState) {
+  const label = { waiting: "waiting on votes", confirmed: "confirmed", quiet: "quiet" }[state];
+  const color = { waiting: "border-amber text-amber", confirmed: "border-lime text-lime", quiet: "border-muted text-muted" }[state];
+  return (
+    <span className={`rounded-full border px-2 py-1 text-[10px] font-bold ${color}`}>
+      {label}
+    </span>
   );
 }
