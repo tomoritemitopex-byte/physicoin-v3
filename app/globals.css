@@ -301,3 +301,19 @@ textarea, select {
 
 /* hide accidental legacy dark page chrome */
 .undefined { display: none; }
+
+/* ============================================================
+   Dark-shell compat — exact legacy fill/text utilities from the
+   light theme that predate the alias remap in tailwind.config.
+   Fills resolve to PHYSI dark tokens so old markup renders
+   coherently on the dark shell. Translucent variants
+   (bg-white/10, text-white/60, …) and hover: variants are
+   intentionally untouched.
+   ============================================================ */
+.bg-white { background-color: var(--physi-elevated) !important; }
+.bg-ink { background-color: var(--physi-elevated) !important; }
+.bg-lime, .bg-forest { color: var(--physi-bg) !important; }
+.bg-emerald-400 { background-color: var(--physi-lime) !important; color: var(--physi-bg) !important; }
+.bg-emerald-50 { background-color: rgba(184, 243, 69, 0.14) !important; }
+.text-emerald-700, .text-emerald-800 { color: var(--physi-lime) !important; }
+.border-emerald-200 { border-color: rgba(184, 243, 69, 0.4) !important; }
