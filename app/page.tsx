@@ -154,7 +154,7 @@ export default async function LandingPage() {
 
       <main className="mx-auto max-w-[1180px] px-4 sm:px-6">
         {/* hero */}
-        <section className="grid gap-10 py-12 lg:grid-cols-[1.08fr_.92fr] lg:items-center lg:py-16">
+        <section className="brutal-grid_bg grid gap-10 py-12 lg:grid-cols-[1.08fr_.92fr] lg:items-center lg:py-16">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="brutal-tag brutal-tag--lime">● live feed</span>

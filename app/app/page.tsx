@@ -75,7 +75,7 @@ function EventRow({ e, showWhen }: { e: Row; showWhen: "now" | "next" | "past" }
             ✓ confirmed
           </span>
         ) : (
-          <span className="shrink-0 border-[3px] border-ink bg-white px-2 py-1 font-mono text-[10px] font-black uppercase">
+          <span className="shrink-0 border-[3px] border-ink bg-yellow px-2 py-1 font-mono text-[10px] font-black uppercase">
             pending
           </span>
         )}
@@ -130,7 +130,7 @@ export default async function LivePage() {
   const nothingAtAll = all.length === 0;
 
   return (
-    <div className="mx-auto max-w-[560px] px-4 pb-24 pt-6">
+    <div className="mx-auto max-w-[560px] px-4 pb-24 pt-10">
       <p className="kicker text-brick">campus live</p>
       <h1 className="mt-1 text-4xl">WHAT MOVED.</h1>
       <p className="mt-2 max-w-[46ch] text-sm leading-6 text-ink/70">
@@ -161,12 +161,12 @@ export default async function LivePage() {
 
       {/* 2. TODAY — what is on, now */}
       {now.length > 0 && (
-        <section className="mt-7">
+        <section className="mt-10">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-lg">HAPPENING TODAY</h2>
             <span className="brutal-tag">{now.length}</span>
           </div>
-          <div className="mt-2 space-y-2">
+          <div className="mt-3 space-y-3">
             {now.map((e) => (
               <EventRow key={e.id} e={e} showWhen="now" />
             ))}
@@ -176,14 +176,14 @@ export default async function LivePage() {
 
       {/* 3. NEXT — what is coming */}
       {next.length > 0 && (
-        <section className="mt-6">
+        <section className="mt-9">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-lg">NEXT UP</h2>
             <Link href="/app/schedule" className="font-mono text-[11px] font-bold uppercase underline">
               timetable
             </Link>
           </div>
-          <div className="mt-2 space-y-2">
+          <div className="mt-3 space-y-3">
             {next.map((e) => (
               <EventRow key={e.id} e={e} showWhen="next" />
             ))}
@@ -193,14 +193,14 @@ export default async function LivePage() {
 
       {/* 4. PROOF — what the cohort already confirmed, with how long ago */}
       {confirmed.length > 0 && (
-        <section className="mt-6">
+        <section className="mt-9">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-lg">JUST CONFIRMED</h2>
             <Link href="/app/rounds" className="font-mono text-[11px] font-bold uppercase underline">
               the chain
             </Link>
           </div>
-          <div className="mt-2 space-y-2">
+          <div className="mt-3 space-y-3">
             {confirmed.map((e) => (
               <EventRow key={e.id} e={e} showWhen="past" />
             ))}
@@ -208,7 +208,7 @@ export default async function LivePage() {
         </section>
       )}
 
-      <div className="mt-7 grid gap-2 sm:grid-cols-2">
+      <div className="mt-10 grid gap-3 sm:grid-cols-2">
         <Link href="/app/board" className="brutal-card p-4">
           <p className="kicker text-ink/70">the board</p>
           <p className="mt-1 font-display text-base">post · mempool</p>

@@ -219,20 +219,20 @@ export default function MiningPage() {
         </div>
 
         {/* ONE-GLANCE DASHBOARD — all six fields above the fold, no scroll needed */}
-        <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
-          <div className="slip rounded-2xl p-4">
+        <section className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-3">
+          <div className="slip rounded-2xl p-5">
             <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Round</p>
             <p className="font-display mt-1 text-3xl font-black tabular-nums">{loading ? "…" : round ? `#${round.round}` : "—"}</p>
             <p className="mt-1 font-mono text-[11px] text-ink/65">{round?.status === "open" ? "● Live" : loading ? "Syncing…" : "Closed"}</p>
           </div>
-          <div className="slip rounded-2xl p-4">
+          <div className="slip rounded-2xl p-5">
             <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Ends in</p>
             <p className={`font-display mt-1 text-3xl font-black tabular-nums ${secondsLeft <= 15 ? "text-brick" : "text-ink"}`}>
               {minutes}:{seconds}
             </p>
             <p className="mt-1 font-mono text-[11px] text-ink/65">{secondsLeft <= 15 ? "Closing — tap now" : `${submits}/25 entries used`}</p>
           </div>
-          <div className="slip rounded-2xl p-4">
+          <div className="slip rounded-2xl p-5">
             <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Bar to beat</p>
             <p className="font-display mt-1 text-2xl font-black tabular-nums">{round ? round.difficulty : "—"}</p>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10">
@@ -240,21 +240,21 @@ export default function MiningPage() {
             </div>
             <p className="mt-1 font-mono text-[10px] leading-none text-ink/65">Lower ticket wins — bar sets entry bar</p>
           </div>
-          <div className="slip rounded-2xl p-4">
+          <div className="slip rounded-2xl p-5">
             <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Your ticket</p>
             <p className="mt-1 truncate font-mono text-[13px] font-bold tabular-nums" title={yourTicket || undefined}>
               {yourTicket ? `0x${shortHex(yourTicket, 18)}` : "— no entry yet"}
             </p>
             <p className="mt-1 font-mono text-[11px] text-ink/65">{yourTicket ? "Lowest wins — tap to improve" : "Tap Mine to deal one"}</p>
           </div>
-          <div className="slip rounded-2xl p-4">
+          <div className="slip rounded-2xl p-5">
             <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Leader ticket</p>
             <p className="mt-1 truncate font-mono text-[13px] font-bold tabular-nums" title={round?.leader?.ticket || undefined}>
               {round?.leader?.ticket ? `0x${shortHex(round.leader.ticket, 18)}` : "— be first"}
             </p>
             <p className="mt-1 font-mono text-[11px] text-ink/65">{round?.leader ? "Current best — beat it" : "No leader yet"}</p>
           </div>
-          <div className="slip rounded-2xl p-4">
+          <div className="slip rounded-2xl p-5">
             <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Last round code</p>
             <p className="mt-1 truncate font-mono text-[12px] font-bold tabular-nums" title={round?.prev_hash || undefined}>
               {round?.prev_hash ? shortHex(round.prev_hash, 22) : "GENESIS"}
@@ -264,7 +264,7 @@ export default function MiningPage() {
         </section>
 
         {/* Reward truth — no XP, streak, difficulty, bar, or session bonus changes payout */}
-        <section className="mt-4 rounded-[20px] slip p-4 sm:p-5 shadow-sm">
+        <section className="mt-6 rounded-[20px] slip p-5 sm:p-6 shadow-sm">
           <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-ink/65">Reward · this round</p>
           <p className="font-display mt-1 text-[15px] font-black leading-snug tracking-tight">
             If your ticket is lowest and reward eligibility is met, this round pays{" "}
@@ -278,7 +278,7 @@ export default function MiningPage() {
         </section>
 
         {/* ACTION — Duo gamification: bounce + juice + XP + streak protection */}
-        <section className={`slip mt-4 rounded-[20px] p-5 sm:p-6 ${bounce ? "mine-bounce" : ""}`}>
+        <section className={`slip mt-6 rounded-[20px] p-6 sm:p-7 ${bounce ? "mine-bounce" : ""}`}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="font-display text-[18px] font-black tracking-tight">Tap to mine</p>
@@ -347,7 +347,7 @@ export default function MiningPage() {
         </section>
 
         {/* receipts — below the fold, does not affect one-glance requirement */}
-        <section className="mt-4 rounded-2xl border border-ink/10 bg-white p-4 sm:p-5">
+        <section className="slip mt-6 rounded-2xl p-5 sm:p-6">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-[18px] font-black tracking-tight">Receipts</h2>
             <span className="rounded-full bg-ink px-2.5 py-1 font-mono text-[10px] font-bold text-white">{receipts.length} saved</span>

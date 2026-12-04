@@ -312,7 +312,8 @@ textarea, select {
    ============================================================ */
 .bg-white { background-color: var(--physi-elevated) !important; }
 .bg-ink { background-color: var(--physi-elevated) !important; }
-.bg-lime, .bg-forest { color: var(--physi-bg) !important; }
+.hover\:bg-white:hover { background-color: var(--physi-elevated) !important; }
+.bg-lime, .bg-forest, .bg-yellow, .bg-accent, .bg-coral { color: var(--physi-bg) !important; }
 .bg-emerald-400 { background-color: var(--physi-lime) !important; color: var(--physi-bg) !important; }
 .bg-emerald-50 { background-color: rgba(184, 243, 69, 0.14) !important; }
 .text-emerald-700, .text-emerald-800 { color: var(--physi-lime) !important; }
