@@ -39,7 +39,7 @@ const TABS: ReadonlyArray<Tab> = [
   { href: "/app/profile", label: "Profile", icon: "profile" },
 ] as const;
 
-const FOCUS_CLASSES = "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-paper";
+const FOCUS_CLASSES = "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-ink";
 
 function Icon({ name, className = "" }: { name: keyof typeof ICONS; className?: string }) {
   return (
