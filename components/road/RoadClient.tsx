@@ -214,51 +214,74 @@ function PostForm({ onPosted }: { onPosted: () => void }) {
   return <QuizPost onPosted={onPosted} variant="road" />;
 }
 
-/** Building button placed at its node position. Click opens level chips + building feed. */
-function BuildingPin({
+/** Candy Crush-style level node placed at its stop position on the trail. */
+function LevelPin({
   b,
   state,
   active,
+  stars,
+  index,
   onTap,
 }: {
   b: (typeof BUILDINGS)[number];
   state: BuildingState;
   active: boolean;
+  stars: number;
+  index: number;
   onTap: () => void;
 }) {
   const pos = NODE_POSITIONS[b.id];
-  const ring = {
-    waiting: "border-3 border-amber bg-amber/10",
-    confirmed: "border-3 border-lime bg-lime/10",
-    quiet: "border border-muted/40 bg-surface/60",
-  }[state];
-  const pulse = state === "waiting" ? "rs-beacon" : state === "confirmed" ? "seal-pop" : "";
+  const live = state === "waiting";
+  const cleared = state === "confirmed";
   return (
     <button
       key={b.id}
       onClick={onTap}
       aria-pressed={active}
-      aria-label={`${b.label} — ${state}`}
-      className={`absolute z-10 -translate-x-1/2 -translate-y-1/2 ${ring}`}
+      aria-label={`Stop ${index + 1}: ${b.label} — ${state === "confirmed" ? `cleared${stars ? `, ${stars} star${stars > 1 ? "s" : ""}` : ""}` : state === "waiting" ? "live now, waiting on votes" : "no notices yet"}`}
+      className={`absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-paper`}
       style={{ left: `${pos.x}%`, top: `${(pos.y / 1000) * 100}%` }}
     >
-      <span className="relative flex">
+      {live && (
+        <span className="mb-1 animate-pulse rounded-md border-2 border-ink bg-coral px-1.5 py-0.5 font-mono text-[9px] font-black uppercase tracking-[0.12em] text-ink shadow-brutal-sm">
+          live
+        </span>
+      )}
+      <span className="relative">
         <span
-          className={`flex h-14 w-14 items-center justify-center rounded-full text-2xl shadow-lg transition-transform ${pulse}`}
+          className={`flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-ink text-2xl transition-transform shadow-brutal-sm ${live ? "rs-beacon" : ""} ${cleared ? "" : "opacity-95"}`}
           style={{
             background: b.color,
-            outline: active ? "3px solid #0c1e3a" : "none",
-            transform: active ? "scale(1.11)" : "scale(1)",
+            outline: active ? "3px solid #ff5a3c" : "none",
+            transform: active ? "scale(1.12)" : "scale(1)",
           }}
         >
           {b.icon}
         </span>
+        <span
+          aria-hidden="true"
+          className="absolute -right-2 -top-2 rounded-md border-2 border-ink bg-paper px-1 py-px font-mono text-[10px] font-black leading-none text-ink"
+        >
+          {String(index + 1).padStart(2, "0")}
+        </span>
+        {cleared && (
+          <span
+            aria-hidden="true"
+            className="absolute -bottom-1 -left-2 grid h-5 w-5 place-items-center rounded-full border-2 border-ink bg-lime font-mono text-[10px] font-black text-ink"
+          >
+            ✓
+          </span>
+        )}
       </span>
-      <span className={`mt-1 block rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
-        active ? "bg-coral text-ink" : "bg-white/90 text-ink"
-      }`}>
-        {b.code} · {state}
+      <span className="mt-1.5 block rounded-md border-2 border-ink bg-paper px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink shadow-brutal-sm">
+        {b.code}
       </span>
+      {cleared && stars > 0 && (
+        <span aria-label={`${stars} of 3 stars`} className="mt-0.5 text-[11px] leading-none text-ink">
+          {"★".repeat(stars)}
+          <span className="text-ink/25">{"★".repeat(3 - stars)}</span>
+        </span>
+      )}
     </button>
   );
 }
@@ -268,10 +291,21 @@ export default function RoadClient({ events }: { events: FeedEvent[] }) {
   const [level, setLevel] = useState<string | null>(null);
   const [arrived, setArrived] = useState(false);
   const [sealedEvent, setSealedEvent] = useState<string | null>(null);
-  const rafRef = useRef<number | null>(null);
-  const travelRef = useRef<{ start: number; duration: number } | null>(null);
 
   const states = useMemo(() => buildingStates(events), [events]);
+
+  // Real progress: verified notices per stop. Stars = min(3, verified count).
+  const verifiedCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const b of BUILDINGS) counts[b.id] = 0;
+    for (const ev of events) {
+      if (ev.status !== "verified") continue;
+      const building = buildingForEvent(ev);
+      if (building) counts[building] += 1;
+    }
+    return counts;
+  }, [events]);
+  const clearedCount = BUILDINGS.filter((b) => states[b.id] === "confirmed").length;
 
   useEffect(() => {
     try {
@@ -300,32 +334,6 @@ export default function RoadClient({ events }: { events: FeedEvent[] }) {
   // Optional smooth camera travel along the road path (viewBox pan via CSS transform on wrapper).
   // Disabled under prefers-reduced-motion; rAF cancelled on unmount; phone frame budget respected.
   const roadWrapRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (mq.matches) return;
-    let start: number | null = null;
-    const duration = 16000;
-    const step = (now: number) => {
-      if (!start) start = now;
-      const elapsed = now - start;
-      const p = Math.min(elapsed / duration, 1);
-      const wrap = roadWrapRef.current;
-      if (wrap) {
-        wrap.style.transform = `translateY(${-p * 360}px)`;
-      }
-      if (p < 1) {
-        rafRef.current = requestAnimationFrame(step);
-      } else {
-        travelRef.current = null;
-      }
-    };
-    rafRef.current = requestAnimationFrame(step);
-    return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-      const wrap = roadWrapRef.current;
-      if (wrap) wrap.style.transform = "";
-    };
-  }, []);
 
   const fetchTimetable = useCallback(async () => {
     try {
@@ -367,23 +375,37 @@ export default function RoadClient({ events }: { events: FeedEvent[] }) {
   return (
     <div className="relative z-10" ref={roadWrapRef}>
       <div className="mb-4 flex items-center justify-between gap-2">
-        <div className="flex gap-4 font-mono text-xs text-ink/70">
-          <span>{events.length} events</span>
-          <span>{events.filter((e) => e.status === "verified").length} confirmed</span>
-          <span>{events.filter((e) => e.status === "pending").length} pending</span>
+        <div className="flex flex-1 flex-col gap-1">
+          <p className="font-mono text-[10px] font-black uppercase tracking-[0.14em] text-ink/60">
+            stops cleared {clearedCount}/{BUILDINGS.length}
+          </p>
+          <div className="flex gap-1" role="img" aria-label={`${clearedCount} of ${BUILDINGS.length} stops cleared`}>
+            {BUILDINGS.map((b, i) => {
+              const st = states[b.id];
+              return (
+                <span
+                  key={b.id}
+                  aria-hidden="true"
+                  className={`h-3 flex-1 border-2 border-ink ${st === "confirmed" ? "bg-lime" : st === "waiting" ? "bg-coral" : "bg-white"}`}
+                />
+              );
+            })}
+          </div>
         </div>
         <PostForm onPosted={handlePosted} />
       </div>
 
-      {BUILDINGS.map((b) => {
+      {BUILDINGS.map((b, i) => {
         const state = states[b.id];
         const active = buildingId === b.id;
         return (
-          <BuildingPin
+          <LevelPin
             key={b.id}
             b={b}
             state={state}
             active={active}
+            stars={Math.min(3, verifiedCounts[b.id] || 0)}
+            index={i}
             onTap={() => onTapBuilding(b.id)}
           />
         );

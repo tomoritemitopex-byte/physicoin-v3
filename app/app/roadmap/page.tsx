@@ -1,4 +1,4 @@
-import RoadStatic from "@/components/road/RoadStatic";
+import RoadCandyPath from "@/components/road/RoadCandyPath";
 import RoadClient from "@/components/road/RoadClient";
 import CampusCanvas from "@/components/road/CampusCanvas";
 import { listEvents } from "@/lib/domains/events";
@@ -45,16 +45,16 @@ export default async function RoadmapPage() {
   const states = buildingStates(events);
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 pb-10">
+    <div className="mx-auto max-w-[1280px] px-4 pb-24 lg:pb-10">
       <div className="flex flex-wrap items-end justify-between gap-2 py-5">
         <div>
           <p className="kicker text-brick">the campus</p>
           <h1 className="mt-2 text-4xl sm:text-5xl">CAMPUS ROAD.</h1>
-          <p className="mt-2 text-[15px] text-ink/65">Tap a building, pick your level, check the notices.</p>
+          <p className="mt-2 text-[15px] text-ink/65">Walk the trail stop by stop — clear a hall, earn your stars.</p>
         </div>
       </div>
       <div className="relative min-h-[120vh] overflow-hidden border-[3px] border-ink bg-paper-2 px-2 shadow-brutal">
-        <RoadStatic />
+        <RoadCandyPath />
         <RoadClient events={events} />
       </div>
       <div className="mt-8">
