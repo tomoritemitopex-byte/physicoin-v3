@@ -39,6 +39,8 @@ const TABS: ReadonlyArray<Tab> = [
   { href: "/app/profile", label: "Profile", icon: "profile" },
 ] as const;
 
+const FOCUS_CLASSES = "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-ink";
+
 function Icon({ name, className = "" }: { name: keyof typeof ICONS; className?: string }) {
   return (
     <svg
@@ -89,20 +91,20 @@ export default function AppNav() {
   const isActive = (href: string) => pathname === href;
 
   const tabClasses = (active: boolean) =>
-    `inline-flex items-center gap-1.5 flex-col justify-center border-2 px-2 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.08em] transition min-w-[44px] min-h-[44px] ${active ? "border-ink bg-lime shadow-brutal-sm" : "border-transparent text-ink/90 hover:border-ink hover:text-ink"}`;
+    `inline-flex items-center gap-1.5 flex-col justify-center border-2 px-2 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.08em] transition min-w-[44px] min-h-[44px] ${FOCUS_CLASSES} ${active ? "border-ink bg-lime shadow-brutal-sm" : "border-transparent text-ink/90 hover:border-ink hover:text-ink"}`;
 
   return (
     <>
       <header className="sticky top-0 z-40 border-b-[3px] border-ink bg-paper">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="PHYSI home">
+          <Link href="/" className={`flex items-center gap-2.5 ${FOCUS_CLASSES}`} aria-label="PHYSI home">
             <span className="grid h-9 w-9 place-items-center border-[3px] border-ink bg-lime font-display text-base shadow-brutal-sm">
               P
             </span>
             <span className="font-display text-base tracking-tight">PHYSI</span>
           </Link>
 
-          <nav className="hidden items-center gap-1 lg:flex">
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary navigation">
             {TABS.map((t) => {
               const active = isActive(t.href);
               const showWallet = t.label === "Profile";
@@ -129,7 +131,7 @@ export default function AppNav() {
         </div>
       </header>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t-[3px] border-ink bg-paper lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t-[3px] border-ink bg-paper lg:hidden" aria-label="Mobile navigation">
         <div className="mx-auto flex max-w-[560px] items-stretch justify-between px-1.5 py-1.5">
           {TABS.map((t) => {
             const active = isActive(t.href);
@@ -138,7 +140,7 @@ export default function AppNav() {
               <Link
                 key={t.href}
                 href={t.href}
-                className={`flex flex-1 flex-col items-center gap-0.5 border-2 px-1 py-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.06em] transition min-w-[44px] min-h-[44px] ${active ? "border-ink bg-lime text-ink" : "border-transparent text-ink/60"}`}
+                className={`flex flex-1 flex-col items-center gap-0.5 border-2 px-1 py-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.06em] transition min-w-[44px] min-h-[44px] ${FOCUS_CLASSES} ${active ? "border-ink bg-lime text-ink" : "border-transparent text-ink/60"}`}
                 aria-current={active ? "page" : undefined}
               >
                 <Icon name={t.icon} className="h-5 w-5" />
