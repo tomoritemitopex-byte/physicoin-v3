@@ -65,17 +65,43 @@ function WalletLine() {
   const [balance, setBalance] = useState("");
 
   useEffect(() => {
+    let alive = true;
     function read() {
       try {
         const raw = localStorage.getItem("physi_profile");
         const p = raw ? JSON.parse(raw) : null;
         setHandle(p?.nickname || "");
         setBalance(p?.mining_balance != null ? String(p.mining_balance) : "");
-      } catch {}
+        return p?.id || null;
+      } catch {
+        return null;
+      }
     }
     read();
     window.addEventListener("storage", read);
-    return () => window.removeEventListener("storage", read);
+    // localStorage never updates in the tab that wrote it, and balances move
+    // server-side after mining rounds — re-read the ledger, not the cache.
+    async function refresh() {
+      const id = read();
+      if (!id || !alive) return;
+      try {
+        const r = await fetch(`/api/profile?id=${encodeURIComponent(id)}`);
+        if (!r.ok) return;
+        const j = await r.json();
+        if (!alive || !j?.ok || !j.user) return;
+        setHandle(j.user.nickname || "");
+        if (j.user.mining_balance != null) setBalance(String(j.user.mining_balance));
+        const raw = localStorage.getItem("physi_profile");
+        const p = raw ? JSON.parse(raw) : null;
+        if (p) localStorage.setItem("physi_profile", JSON.stringify({ ...p, mining_balance: j.user.mining_balance }));
+      } catch {}
+    }
+    const t = setInterval(refresh, 20000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+      window.removeEventListener("storage", read);
+    };
   }, []);
 
   if (!handle || !balance) return null;

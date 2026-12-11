@@ -27,17 +27,17 @@ export default function AdminPage() {
         <div className="flex gap-2">
           <button
             onClick={() => setPaused(!paused)}
-            className="rounded-full border border-sky/30 bg-white px-3 py-1 text-xs font-bold"
+            className="rounded-full border border-sky/30 bg-paper-2 px-3 py-1 text-xs font-bold"
           >
             {paused ? "Resume" : "Pause"}
           </button>
-          <button onClick={load} className="rounded-full border border-sky/30 bg-white px-3 py-1 text-xs font-bold">
+          <button onClick={load} className="rounded-full border border-sky/30 bg-paper-2 px-3 py-1 text-xs font-bold">
             Refresh
           </button>
         </div>
       </div>
       <p className="mt-1 font-mono text-[11px] text-ink/65">{paused ? "paused" : "live"} · last {logs.length} events</p>
-      <div className="mt-4 overflow-x-auto rounded-2xl border border-sky/20 bg-white">
+      <div className="mt-4 overflow-x-auto rounded-2xl border border-sky/20 bg-paper-2">
         <table className="w-full font-mono text-[11px]">
           <thead>
             <tr className="text-left text-ink/65">

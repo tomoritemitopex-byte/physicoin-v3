@@ -87,7 +87,7 @@ export default async function SchedulePage() {
               style={{ gridTemplateColumns: `repeat(${order}, minmax(0, 1fr))` }}
             >
               {data.cells.map((c: any) => (
-                <div key={`${c.row}-${c.col}`} className="border-[3px] border-ink bg-white p-2 text-center">
+                <div key={`${c.row}-${c.col}`} className="border-[3px] border-ink bg-paper-2 p-2 text-center">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-ink/65">{c.period}</p>
                   <p className="font-display mt-1 truncate text-[13px] leading-tight" title={c.hall}>
                     {c.hall}
