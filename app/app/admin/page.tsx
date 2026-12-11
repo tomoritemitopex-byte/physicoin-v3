@@ -1,8 +1,45 @@
 "use client";
 import { useEffect, useState } from "react";
 
+type SystemStatus = {
+  database_url_set: boolean;
+  database_connected: boolean;
+  auth_secret_set: boolean;
+  ai_url_set: boolean;
+  ai_key_set: boolean;
+  ai_model_set: boolean;
+  pending_schools: number | null;
+  active_disputes: number | null;
+};
+
+type StatusRow = { label: string; ok: boolean; hint: string };
+
+function statusRows(s: SystemStatus): StatusRow[] {
+  const aiReady = s.ai_url_set && s.ai_key_set && s.ai_model_set;
+  return [
+    {
+      label: "Ledger — Postgres",
+      ok: s.database_url_set && s.database_connected,
+      hint: s.database_url_set
+        ? "DATABASE_URL is set but the ledger did not answer — check the connection string, then redeploy."
+        : "Set DATABASE_URL on Vercel (Production + Preview), then redeploy.",
+    },
+    {
+      label: "Session signing",
+      ok: s.auth_secret_set,
+      hint: "Set AUTH_SECRET on Vercel (Production + Preview), then redeploy.",
+    },
+    {
+      label: "AI tutor — provider",
+      ok: aiReady,
+      hint: "Set AI_API_URL, AI_API_KEY and AI_MODEL on Vercel when you want the campus AI tutor (TOM-12).",
+    },
+  ];
+}
+
 export default function AdminPage() {
   const [logs, setLogs] = useState<any[]>([]);
+  const [system, setSystem] = useState<SystemStatus | null>(null);
   const [paused, setPaused] = useState(false);
 
   async function load() {
@@ -14,6 +51,12 @@ export default function AdminPage() {
   }
 
   useEffect(() => {
+    fetch("/api/admin/system")
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.ok) setSystem(j.system);
+      })
+      .catch(() => {});
     load();
     if (paused) return;
     const iv = setInterval(load, 3000);
@@ -22,8 +65,41 @@ export default function AdminPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 pb-24">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-black">Admin · event log</h1>
+      <h1 className="text-xl font-black">Admin · campus desk</h1>
+      {system && (
+        <section className="mt-3 border-[3px] border-ink bg-paper-2 p-4 shadow-brutal-sm" aria-labelledby="system-title">
+          <h2 id="system-title" className="font-display text-base">
+            System status
+          </h2>
+          <p className="mt-1 font-mono text-[11px] text-ink/60">
+            What the campus runs on. Values never leave the server — only whether each thing is set.
+          </p>
+          <ul className="mt-3 space-y-2">
+            {statusRows(system).map((row) => (
+              <li key={row.label} className="flex items-start gap-3">
+                <span
+                  className={`shrink-0 rounded-brutal border-2 border-ink px-2.5 py-1 text-center font-mono text-[10px] font-bold uppercase tracking-[0.08em] ${
+                    row.ok ? "bg-lime text-ink-2" : "bg-coral text-ink-2"
+                  }`}
+                >
+                  {row.ok ? "configured" : "missing"}
+                </span>
+                <div>
+                  <p className="text-sm font-bold">{row.label}</p>
+                  {!row.ok && <p className="mt-0.5 text-[13px] leading-5 text-ink/60">{row.hint}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 font-mono text-[11px] text-ink/55">
+            {system.pending_schools === null
+              ? "Ledger counts unavailable."
+              : `${system.pending_schools} pending schools · ${system.active_disputes} active disputes`}
+          </p>
+        </section>
+      )}
+      <div className="mt-8 flex items-center justify-between">
+        <h2 className="font-display text-base">Event log</h2>
         <div className="flex gap-2">
           <button
             onClick={() => setPaused(!paused)}
