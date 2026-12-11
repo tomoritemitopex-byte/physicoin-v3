@@ -58,7 +58,15 @@ export default async function RoadmapPage() {
         <RoadClient events={events} />
       </div>
       <div className="mt-8">
-        <h2 className="font-display text-xl">The campus, drawn.</h2>
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 className="font-display text-xl">The campus, drawn.</h2>
+          <a
+            href="/app/estate"
+            className="rounded-brutal border-2 border-ink bg-ink-2 px-3 py-1.5 font-mono text-[12px] font-bold text-ink shadow-brutal-sm hover:bg-[#1d2c3c]"
+          >
+            ⌂ walk the estate
+          </a>
+        </div>
         <p className="mt-1 text-sm leading-6 text-ink/70">
           One road, every department. Tap a building on the map above to see the notices for your level.
         </p>

@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
 import { DomainError } from "./users";
+import { tryRecordRuling } from "./estate";
 
 // Schools: students register schools/departments; duplicate names fight
 // it out in disputes. Loser is rejected and its coins split:
@@ -50,6 +51,16 @@ export async function reviewSchool(input: { id: string; status: string; reviewer
       rejection_reason = ${input.rejection_reason || null}, updated_at = NOW()
     WHERE id = ${input.id}
     RETURNING id, name, status`;
+  await tryRecordRuling({
+    action: input.status === "verified" ? "school_verified" : "school_rejected",
+    target_type: "school",
+    target_id: s.id,
+    target_label: s.name,
+    note:
+      input.status === "verified"
+        ? "the house stands — its name was confirmed by people who were there"
+        : input.rejection_reason || "the ground did not hold",
+  });
   return s;
 }
 
@@ -157,5 +168,12 @@ export async function resolveDispute(input: {
     SET status = ${input.outcome}, resolved_at = NOW(), resolved_by = ${input.resolved_by},
       resolution_notes = ${input.resolution_notes || null}
     WHERE id = ${input.id} RETURNING id, status`;
+  await tryRecordRuling({
+    action: "dispute_resolved",
+    target_type: "dispute",
+    target_id: d.id,
+    target_label: input.outcome === "creator_decided" ? "a dispute the troll decided" : "a dispute over a name",
+    note: input.resolution_notes || `settled: ${input.outcome.replace(/_/g, " ")}`,
+  });
   return { dispute: d, burned };
 }
