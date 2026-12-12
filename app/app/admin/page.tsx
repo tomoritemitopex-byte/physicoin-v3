@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import CreatorWalkthrough from "@/components/CreatorWalkthrough";
 
 type SystemStatus = {
   database_url_set: boolean;
@@ -65,7 +66,10 @@ export default function AdminPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 pb-24">
-      <h1 className="text-xl font-black">Admin · campus desk</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl font-black">Admin · campus desk</h1>
+        <CreatorWalkthrough />
+      </div>
       {system && (
         <section className="mt-3 border-[3px] border-ink bg-paper-2 p-4 shadow-brutal-sm" aria-labelledby="system-title">
           <h2 id="system-title" className="font-display text-base">
