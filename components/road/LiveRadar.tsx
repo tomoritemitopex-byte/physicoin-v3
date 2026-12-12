@@ -22,7 +22,6 @@ export type Signal = {
 export type RadarProps = {
   signals: Signal[];
   round: any;
-  onSelect: (signal: Signal) => void;
 };
 
 const ROTATION_MS = 6000;
@@ -66,7 +65,7 @@ function toneProps(tone: string) {
   }
 }
 
-export default function LiveRadar({ signals, round, onSelect }: RadarProps) {
+export default function LiveRadar({ signals, round }: RadarProps) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [rotating, setRotating] = useState(signals.length > 1);
@@ -129,8 +128,8 @@ export default function LiveRadar({ signals, round, onSelect }: RadarProps) {
   ));
 
   const handleClick = useCallback(() => {
-    if (signal) onSelect(signal);
-  }, [signal, onSelect]);
+    if (signal) (window as any).location = "/app#vote";
+  }, [signal]);
 
   return (
     <section

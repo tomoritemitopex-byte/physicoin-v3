@@ -260,14 +260,7 @@ export default async function LandingPage() {
         </section>
 
         {/* live radar — real pending signals + tallies, above the protocol */}
-        <LiveRadar
-          signals={signals}
-          round={round}
-          onSelect={(signal) => {
-            // Link selected signal to the Feed vote area — real route, no invented page.
-            (window as any).location = `/app#vote`;
-          }}
-        />
+        <LiveRadar signals={signals} round={round} />
 
         {/* protocol */}
         <section className="border-t-[3px] border-ink py-10">
