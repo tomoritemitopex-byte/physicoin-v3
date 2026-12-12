@@ -122,7 +122,7 @@ function ChainSparkline({ blocks, loading }: { blocks: BlockRow[]; loading: bool
   const area = counts.length > 1 ? `${pad},${h - pad} ${points} ${pad + (counts.length - 1) * step},${h - pad}` : "";
   const isMoving = counts.some((c) => c > 0) || ordered.some((b) => b.status === "closed");
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-sky/25 bg-white px-3 py-2.5 shadow-sm sm:px-4">
+    <div className="flex items-center gap-3 rounded-2xl border border-sky/25 bg-paper-2 px-3 py-2.5 shadow-sm sm:px-4">
       <div className="shrink-0">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink/60">Chain pulse · last 5</p>
         <div className="mt-0.5 flex items-center gap-1.5">
@@ -159,7 +159,7 @@ function ChainSparkline({ blocks, loading }: { blocks: BlockRow[]; loading: bool
           )}
         </div>
       </div>
-      <a href="/app/rounds" className="hidden shrink-0 rounded-full border border-ink/10 bg-ink px-3 py-1.5 font-mono text-[11px] font-bold text-white hover:bg-accent sm:inline-flex">View chain →</a>
+      <a href="/app/rounds" className="hidden shrink-0 rounded-full border border-ink/10 bg-ink px-3 py-1.5 font-mono text-[11px] font-bold text-ink-2 hover:bg-accent sm:inline-flex">View chain →</a>
     </div>
   );
 }
@@ -274,21 +274,21 @@ function GrowthPulse() {
           <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink/65">Growth Pulse · 7d</span>
           {degraded && <span className="rounded-full bg-ink/10 px-2 py-0.5 font-mono text-[10px] text-ink/65">cached</span>}
         </div>
-        <span className={`inline-flex items-center gap-1.5 rounded-full border ${status.border} bg-white px-2.5 py-1 font-mono text-[11px] font-bold ${status.text}`}>
+        <span className={`inline-flex items-center gap-1.5 rounded-full border ${status.border} bg-paper-2 px-2.5 py-1 font-mono text-[11px] font-bold ${status.text}`}>
           <span className={`h-2 w-2 rounded-full ${status.dot} ${saturated || compounding ? "animate-pulse" : ""}`} aria-hidden />
           {status.label}
         </span>
       </div>
       <div className="mt-2 grid grid-cols-3 gap-2">
-        <div className="rounded-xl bg-white px-2.5 py-2 text-center shadow-sm sm:px-3">
+        <div className="rounded-xl bg-paper-2 px-2.5 py-2 text-center shadow-sm sm:px-3">
           <p className="font-mono text-[9px] uppercase tracking-widest text-ink/60">New wallets</p>
           <p className="font-mono text-[15px] font-black tabular-nums text-ink">{loading && newWallets === null ? "…" : String(newWallets ?? 0)}</p>
         </div>
-        <div className="rounded-xl bg-white px-2.5 py-2 text-center shadow-sm sm:px-3">
+        <div className="rounded-xl bg-paper-2 px-2.5 py-2 text-center shadow-sm sm:px-3">
           <p className="font-mono text-[9px] uppercase tracking-widest text-ink/60">Slips posted</p>
           <p className="font-mono text-[15px] font-black tabular-nums text-ink">{loading && slips7d === null ? "…" : String(slips7d ?? 0)}</p>
         </div>
-        <div className="rounded-xl bg-white px-2.5 py-2 text-center shadow-sm sm:px-3">
+        <div className="rounded-xl bg-paper-2 px-2.5 py-2 text-center shadow-sm sm:px-3">
           <p className="font-mono text-[9px] uppercase tracking-widest text-ink/60">Win rate</p>
           <p className="font-mono text-[15px] font-black tabular-nums text-ink">{loading && winRate === null ? "…" : `${winRate ?? 0}%`}</p>
         </div>
@@ -663,7 +663,7 @@ export default function BoardPage() {
           }
           const label = hottest ? (BUILDING_LABEL[hottest] || hottest) : "";
           return (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-[3px] border-ink bg-white px-3 py-2 shadow-brutal-sm">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-[3px] border-ink bg-paper-2 px-3 py-2 shadow-brutal-sm">
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink/65">Heat Hall</span>
               {hottest ? (
                 <span className="flex items-center gap-2 font-mono text-[11px]">
@@ -681,7 +681,7 @@ export default function BoardPage() {
             </div>
           );
         })()}
-        {heatToast && <div role="status" className="mt-2 rounded-full bg-ink px-3 py-1.5 text-center font-mono text-xs font-bold text-white">{heatToast}</div>}
+        {heatToast && <div role="status" className="mt-2 rounded-full bg-ink px-3 py-1.5 text-center font-mono text-xs font-bold text-ink-2">{heatToast}</div>}
         {/* NAME VOTES — pending hall alias disputes (vine visibility) */}
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200/60 bg-amber-50/80 px-3 py-2 shadow-sm">
           <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-amber-800">Name votes</span>
@@ -692,7 +692,7 @@ export default function BoardPage() {
           ) : (
             <div className="flex flex-1 flex-wrap items-center gap-2">
               {aliases.slice(0, 3).map((a) => (
-                <span key={a.id} className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-white px-2.5 py-1 font-mono text-[11px] shadow-sm">
+                <span key={a.id} className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-paper-2 px-2.5 py-1 font-mono text-[11px] shadow-sm">
                   <span className="font-bold text-ink">{a.alias} → {a.canonical}</span>
                   <span className="rounded-full bg-ink/5 px-1.5 py-0.5 text-[10px] tabular-nums text-ink/60">{Number(a.votes_yes) || 0}Y · {Number(a.votes_no) || 0}N</span>
                   <button
@@ -722,8 +722,8 @@ export default function BoardPage() {
               { n: "5", label: "Chain", sub: "checkable", href: "/app/rounds" },
             ].map((p, i) => (
               <div key={p.label} className="flex items-center gap-2">
-                <a href={p.href} className="flex items-center gap-2 rounded-full border border-ink/10 bg-white px-3 py-2 shadow-sm hover:border-ink/40">
-                  <span className="grid h-6 w-6 place-items-center rounded-full bg-ink text-[11px] font-black text-white">{p.n}</span>
+                <a href={p.href} className="flex items-center gap-2 rounded-full border border-ink/10 bg-paper-2 px-3 py-2 shadow-sm hover:border-ink/40">
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-ink text-[11px] font-black text-ink-2">{p.n}</span>
                   <div className="pr-1 text-left leading-none">
                     <p className="text-[13px] font-black tracking-tight">{p.label}</p>
                     <p className="font-mono text-[10px] text-ink/65">{p.sub}</p>
@@ -741,7 +741,7 @@ export default function BoardPage() {
         {/* CENTER — 3 columns, stack on mobile */}
         <section className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* LEFT — Live slips (mempool) */}
-          <div className="flex min-h-[420px] flex-col rounded-[20px] border border-sky/25 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex min-h-[420px] flex-col rounded-[20px] border border-sky/25 bg-paper-2 p-4 shadow-sm sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-[17px] font-black tracking-tight">Live slips</h2>
               <span className="rounded-full bg-sky/20 px-2.5 py-1 font-mono text-[10px] font-bold tracking-wide text-ink/60">
@@ -820,7 +820,7 @@ export default function BoardPage() {
           </div>
 
           {/* CENTER — Current mining round */}
-          <div className="flex min-h-[420px] flex-col rounded-[20px] border border-ink/10 bg-ink p-4 text-white shadow-sm sm:p-5">
+          <div className="flex min-h-[420px] flex-col rounded-[20px] border border-ink/15 bg-paper-2 p-4 text-white shadow-sm sm:p-5">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-[17px] font-black tracking-tight">Current round</h2>
               <span className={`rounded-full px-2.5 py-1 font-mono text-[10px] font-bold tracking-wide ${round?.status === "open" ? "bg-emerald-400 text-ink" : "bg-white/15 text-white/70"}`}>
@@ -847,15 +847,15 @@ export default function BoardPage() {
               <>
                 {/* stats row */}
                 <div className="mt-4 grid grid-cols-3 gap-2">
-                  <div className="rounded-2xl bg-white px-3 py-3 text-ink">
+                  <div className="rounded-2xl bg-paper-2 px-3 py-3 text-ink">
                     <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Round</p>
                     <p className="font-display mt-0.5 text-xl font-black tabular-nums">#{round.round}</p>
                   </div>
-                  <div className="rounded-2xl bg-white px-3 py-3 text-ink">
+                  <div className="rounded-2xl bg-paper-2 px-3 py-3 text-ink">
                     <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Ends in</p>
                     <p className={`font-display mt-0.5 text-xl font-black tabular-nums ${secondsLeft <= 15 ? "text-brick" : "text-ink"}`}>{fmtTimeLeft(secondsLeft)}</p>
                   </div>
-                  <div className="rounded-2xl bg-white px-3 py-3 text-ink">
+                  <div className="rounded-2xl bg-paper-2 px-3 py-3 text-ink">
                     <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Reward</p>
                     <p className="font-display mt-0.5 text-xl font-black tabular-nums">{round.reward} <span className="text-[11px] font-bold text-ink/60">$PHY</span></p>
                   </div>
@@ -898,9 +898,9 @@ export default function BoardPage() {
               <button
                 onClick={mine}
                 disabled={mineBusy || (!!uid && !session) || roundLoading}
-                className={`flex w-full items-center justify-center gap-2 rounded-full px-5 py-3.5 text-[14px] font-black transition ${mineBusy ? "bg-white/80 text-ink" : uid && session ? "bg-white text-ink hover:bg-sky hover:shadow-lg active:scale-[0.98]" : "bg-white/15 text-white/70 cursor-not-allowed"}`}
+                className={`flex w-full items-center justify-center gap-2 rounded-full px-5 py-3.5 text-[14px] font-black transition ${mineBusy ? "bg-white/80 text-ink" : uid && session ? "bg-lime text-ink-2 hover:bg-sky hover:shadow-lg active:scale-[0.98]" : "bg-white/15 text-white/70 cursor-not-allowed"}`}
               >
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-ink text-[11px] text-white">⛏</span>
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-ink text-[11px] text-ink-2">⛏</span>
                 {mineBusy ? "Dealing…" : roundLoading ? "Syncing…" : !uid ? "Create handle to mine" : !session ? "Unlock wallet to mine" : "Mine this round"}
                 <span aria-hidden>→</span>
               </button>
@@ -921,10 +921,10 @@ export default function BoardPage() {
           </div>
 
           {/* RIGHT — Chain */}
-          <div className="flex min-h-[420px] flex-col rounded-[20px] border border-sky/25 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex min-h-[420px] flex-col rounded-[20px] border border-sky/25 bg-paper-2 p-4 shadow-sm sm:p-5">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-[17px] font-black tracking-tight">Chain</h2>
-              <span className="rounded-full bg-ink px-2.5 py-1 font-mono text-[10px] font-bold text-white">last 3 blocks</span>
+              <span className="rounded-full bg-ink px-2.5 py-1 font-mono text-[10px] font-bold text-ink-2">last 3 blocks</span>
             </div>
             <p className="mt-1 font-mono text-[11px] leading-relaxed text-ink/65">Each header holds <span className="font-bold text-ink/70">prev_hash</span> + <span className="font-bold text-ink/70">tx_root</span>. Empty still chained.</p>
 
@@ -950,7 +950,7 @@ export default function BoardPage() {
                   <a
                     key={b.number}
                     href="/app/rounds"
-                    className="block rounded-2xl border border-sky/20 bg-paper p-3 hover:border-accent/30 hover:bg-white"
+                    className="block rounded-2xl border border-sky/20 bg-paper p-3 hover:border-accent/30 hover:bg-paper-2"
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-display text-sm font-black">#{b.number}</span>
@@ -991,7 +991,7 @@ export default function BoardPage() {
                   {schedule.cells && schedule.cells.length > 0 && (
                     <div className="mt-2 grid grid-cols-3 gap-1">
                       {schedule.cells.slice(0, 6).map((c) => (
-                        <div key={`${c.row}-${c.col}`} className="rounded-lg border border-sky/20 bg-white px-2 py-1.5 text-center">
+                        <div key={`${c.row}-${c.col}`} className="rounded-lg border border-sky/20 bg-paper-2 px-2 py-1.5 text-center">
                           <p className="font-mono text-[9px] text-ink/60">{c.period}</p>
                           <p className="font-display text-[11px] font-bold leading-none">{c.hall}</p>
                         </div>
@@ -1013,7 +1013,7 @@ export default function BoardPage() {
         </section>
 
         {/* BOTTOM — Leaderboard snippet */}
-        <section className="mt-4 rounded-[20px] border border-sky/20 bg-white p-4 shadow-sm sm:p-5">
+        <section className="mt-4 rounded-[20px] border border-sky/20 bg-paper-2 p-4 shadow-sm sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-[17px] font-black tracking-tight">Leaderboard</h2>
             <a href="/app/rounds" className="font-mono text-[11px] font-bold text-accent hover:underline">Full board →</a>
@@ -1030,7 +1030,7 @@ export default function BoardPage() {
           ) : (
             <div className="mt-4 divide-y divide-ink/8 overflow-hidden rounded-2xl border border-ink/10">
               {leaders.map((l, i) => (
-                <div key={l.nickname} className="flex items-center justify-between gap-3 bg-white px-3 py-3 sm:px-4">
+                <div key={l.nickname} className="flex items-center justify-between gap-3 bg-paper-2 px-3 py-3 sm:px-4">
                   <div className="flex items-center gap-3">
                     <span className={`grid h-7 w-7 place-items-center rounded-full text-xs font-black ${i === 0 ? "bg-amber-400 text-ink" : i === 1 ? "bg-ink/10 text-ink" : i === 2 ? "bg-brick/10 text-brick" : "bg-ink/5 text-ink/60"}`}>
                       {i + 1}

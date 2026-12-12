@@ -81,7 +81,7 @@ export default function CreatorPage() {
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`rounded-full px-4 py-1.5 text-sm font-bold ${tab === t ? "bg-accent text-white" : "bg-white border border-sky/30"}`}
+            className={`rounded-full px-4 py-1.5 text-sm font-bold ${tab === t ? "bg-accent text-white" : "bg-paper-2 border border-sky/30"}`}
           >
             {t}
           </button>
@@ -91,7 +91,7 @@ export default function CreatorPage() {
       {tab === "schools" && (
         <div className="mt-4 space-y-2">
           {schools.map((s) => (
-            <div key={s.id} className="flex items-center justify-between rounded-xl border border-sky/20 bg-white p-3">
+            <div key={s.id} className="flex items-center justify-between rounded-xl border border-sky/20 bg-paper-2 p-3">
               <div>
                 <p className="font-bold">{s.name}</p>
                 <p className="font-mono text-[11px] text-ink/65">{s.department_count} departments</p>
@@ -112,13 +112,13 @@ export default function CreatorPage() {
       {tab === "disputes" && (
         <div className="mt-4 space-y-2">
           {disputes.map((d) => (
-            <div key={d.id} className="rounded-xl border border-sky/20 bg-white p-3">
+            <div key={d.id} className="rounded-xl border border-sky/20 bg-paper-2 p-3">
               <p className="font-mono text-[11px] text-ink/65">{d.id.slice(0, 8)} · {d.dispute_type}</p>
               <div className="mt-2 flex gap-2">
-                <button onClick={() => resolveDispute(d.id, "resolved_a_wins")} className="rounded-full bg-white border border-sky/30 px-3 py-1 text-xs font-bold">
+                <button onClick={() => resolveDispute(d.id, "resolved_a_wins")} className="rounded-full bg-paper-2 border border-sky/30 px-3 py-1 text-xs font-bold">
                   A wins
                 </button>
-                <button onClick={() => resolveDispute(d.id, "resolved_b_wins")} className="rounded-full bg-white border border-sky/30 px-3 py-1 text-xs font-bold">
+                <button onClick={() => resolveDispute(d.id, "resolved_b_wins")} className="rounded-full bg-paper-2 border border-sky/30 px-3 py-1 text-xs font-bold">
                   B wins
                 </button>
               </div>

@@ -171,14 +171,14 @@ export default function RoundsPage() {
               const d = details[r.number];
               const isLoading = detailLoading === r.number;
               return (
-                <div key={r.number} className={`overflow-hidden border-[3px] border-ink bg-white ${isOpen ? "shadow-brutal" : "shadow-brutal-sm"}`}>
+                <div key={r.number} className={`overflow-hidden border-[3px] border-ink bg-paper-2 ${isOpen ? "shadow-brutal" : "shadow-brutal-sm"}`}>
                   <button
                     onClick={() => toggle(r.number)}
                     className="flex w-full items-center justify-between gap-2 px-3 py-3 text-left font-mono text-xs"
                     aria-expanded={isOpen}
                   >
                     <span className="flex items-center gap-2">
-                      <span className={`grid h-5 w-5 place-items-center rounded-full text-[10px] font-black ${isOpen ? "bg-ink text-white" : "bg-sky/20 text-ink/60"}`}>{isOpen ? "−" : "+"}</span>
+                      <span className={`grid h-5 w-5 place-items-center rounded-full text-[10px] font-black ${isOpen ? "bg-ink text-ink-2" : "bg-sky/20 text-ink/60"}`}>{isOpen ? "−" : "+"}</span>
                       <span className="font-black">#{r.number}</span>
                       <span className={`hidden rounded-full px-1.5 py-0.5 text-[10px] font-bold sm:inline ${r.status === "closed" ? "bg-emerald-50 text-emerald-700" : "bg-sky/20 text-ink/60"}`}>{r.status === "closed" ? (r.winner ? `@${r.winner}` : "empty") : "open…"}</span>
                     </span>
@@ -193,13 +193,13 @@ export default function RoundsPage() {
                       {isLoading ? (
                         <div className="space-y-2 py-2"><div className="h-4 animate-pulse rounded bg-ink/5" /><div className="h-20 animate-pulse rounded bg-ink/5" /></div>
                       ) : detailError[r.number] ? (
-                        <div className="rounded-xl border border-brick/20 bg-white px-3 py-2 font-mono text-xs text-brick">
+                        <div className="rounded-xl border border-brick/20 bg-paper-2 px-3 py-2 font-mono text-xs text-brick">
                           {detailError[r.number]} <button onClick={() => toggle(r.number)} className="ml-2 font-bold underline">Retry</button>
                         </div>
                       ) : d ? (
                         <>
                           {/* chain linkage strip: one-glance prev_hash → winning_ticket */}
-                          <div className="rounded-xl border border-ink/10 bg-white p-3">
+                          <div className="rounded-xl border border-ink/10 bg-paper-2 p-3">
                             <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink/60">Chain linkage · one glance</p>
                             <div className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
                               <span className="rounded-full border border-sky/30 bg-sky/10 px-2 py-1 font-bold" title={d.block.prev_hash || undefined}>prev {shortHex(d.block.prev_hash, 8, 6)}</span>
@@ -218,9 +218,9 @@ export default function RoundsPage() {
                           <div className="mt-3">
                             <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink/60">Txs in this block · up to 12</p>
                             {d.txs.length === 0 ? (
-                              <p className="mt-1 rounded-xl border border-dashed border-sky/30 bg-white px-3 py-3 text-center font-mono text-xs text-ink/65">Empty block — still chained (prev → ticket → tx_root), no slips this round.</p>
+                              <p className="mt-1 rounded-xl border border-dashed border-sky/30 bg-paper-2 px-3 py-3 text-center font-mono text-xs text-ink/65">Empty block — still chained (prev → ticket → tx_root), no slips this round.</p>
                             ) : (
-                              <ul className="mt-1 divide-y divide-sky/15 overflow-hidden rounded-xl border border-sky/20 bg-white">
+                              <ul className="mt-1 divide-y divide-sky/15 overflow-hidden rounded-xl border border-sky/20 bg-paper-2">
                                 {d.txs.map((t) => (
                                   <li key={t.id} className="flex items-center justify-between gap-3 px-3 py-2 font-mono text-xs">
                                     <span className="truncate"><span className="font-bold text-ink">{t.venue}</span> <span className="text-ink/60">· {t.title}</span></span>
@@ -236,7 +236,7 @@ export default function RoundsPage() {
                             <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink/60">Lattice grid preview · winner&apos;s timetable</p>
                             {d.lattice_preview && d.lattice_preview.length > 0 ? (
                               <>
-                                <div className="mt-1 grid gap-1 rounded-xl border border-ink/10 bg-white p-2" style={{ gridTemplateColumns: `repeat(${Math.sqrt(d.lattice_preview.length) || 6}, minmax(0, 1fr))` }}>
+                                <div className="mt-1 grid gap-1 rounded-xl border border-ink/10 bg-paper-2 p-2" style={{ gridTemplateColumns: `repeat(${Math.sqrt(d.lattice_preview.length) || 6}, minmax(0, 1fr))` }}>
                                   {d.lattice_preview.slice(0, Math.min(d.lattice_preview.length, 36)).map((c) => (
                                     <div key={`${c.row}-${c.col}`} className="rounded-lg border border-sky/20 bg-paper px-1 py-1.5 text-center">
                                       <p className="font-mono text-[8px] leading-none text-ink/60">{c.period}</p>
@@ -248,7 +248,7 @@ export default function RoundsPage() {
                                 <p className="mt-1 font-mono text-[10px] text-ink/60">v{d.block.number} · {d.lattice_preview.length} cells · ticket {d.block.winning_ticket ? shortHex((d.block as any).winning_ticket, 10, 6) : "—"}</p>
                               </>
                             ) : d.grid_hex ? (
-                              <div className="mt-1 rounded-xl border border-sky/20 bg-white p-3">
+                              <div className="mt-1 rounded-xl border border-sky/20 bg-paper-2 p-3">
                                 <div className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(${d.lattice_order || 6}, minmax(0, 1fr))` }}>
                                   {[...d.grid_hex].slice(0, (d.lattice_order || 6) * (d.lattice_order || 6) * 2).map((ch, i) => (
                                     <div key={i} className="grid h-7 place-items-center rounded bg-paper font-mono text-[10px] font-bold text-ink/70">{ch.toUpperCase()}</div>
@@ -257,7 +257,7 @@ export default function RoundsPage() {
                                 <p className="mt-2 font-mono text-[10px] text-ink/60">raw nibble grid · {d.lattice_order || 6}×{d.lattice_order || 6}</p>
                               </div>
                             ) : (
-                              <p className="mt-1 rounded-xl border border-dashed border-sky/30 bg-white px-3 py-3 text-center font-mono text-xs text-ink/65">
+                              <p className="mt-1 rounded-xl border border-dashed border-sky/30 bg-paper-2 px-3 py-3 text-center font-mono text-xs text-ink/65">
                                 This block closed empty — no timetable was recorded in it.{" "}
                                 <a href="/app/schedule" className="font-bold text-accent underline">
                                   See the current timetable →

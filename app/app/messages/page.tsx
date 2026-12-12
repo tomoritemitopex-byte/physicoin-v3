@@ -84,7 +84,7 @@ export default function MessagesPage({ searchParams }: { searchParams?: { with?:
           <div
             key={m.id}
             className={`max-w-[85%] border-[3px] border-ink px-3 py-2 text-sm shadow-brutal-sm ${
-              m.from_user === me ? "ml-auto bg-ink text-white" : "bg-white text-ink"
+              m.from_user === me ? "ml-auto bg-ink text-ink-2" : "bg-paper-2 text-ink"
             }`}
           >
             <p>{m.body}</p>
