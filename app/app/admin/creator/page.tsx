@@ -4,17 +4,20 @@ import { useEffect, useState } from "react";
 export default function CreatorPage() {
   const [schools, setSchools] = useState<any[]>([]);
   const [disputes, setDisputes] = useState<any[]>([]);
-  const [tab, setTab] = useState<"schools" | "disputes">("schools");
+  const [venues, setVenues] = useState<any[]>([]);
+  const [tab, setTab] = useState<"schools" | "disputes" | "venues">("schools");
   const [msg, setMsg] = useState("");
 
   async function load() {
     try {
-      const [s, d] = await Promise.all([
+      const [s, d, v] = await Promise.all([
         fetch("/api/schools?status=pending").then((r) => r.json()),
         fetch("/api/schools/disputes?status=active").then((r) => r.json()),
+        fetch("/api/venues?status=pending").then((r) => r.json()),
       ]);
       if (s.ok) setSchools(s.schools);
       if (d.ok) setDisputes(d.disputes);
+      if (v.ok) setVenues(v.venues);
     } catch {}
   }
 
@@ -52,14 +55,29 @@ export default function CreatorPage() {
     load();
   }
 
+  async function reviewVenue(id: string, status: "verified" | "rejected") {
+    let reviewer_id = "";
+    try {
+      reviewer_id = JSON.parse(localStorage.getItem("physi_profile") || "{}")?.id || "";
+    } catch {}
+    const r = await fetch("/api/venues", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id, status, reviewer_id }),
+    });
+    const j = await r.json();
+    setMsg(j.ok ? `${status}` : j.message || "Failed.");
+    load();
+  }
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 pb-24">
       <h1 className="text-xl font-black">Schools & disputes</h1>
       <p className="font-mono text-[11px] text-ink/65">
-        {schools.length} pending schools · {disputes.length} active disputes
+        {schools.length} pending schools · {disputes.length} active disputes · {venues.length} pending venues
       </p>
       <div className="mt-3 flex gap-2">
-        {(["schools", "disputes"] as const).map((t) => (
+        {(["schools", "disputes", "venues"] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -107,6 +125,27 @@ export default function CreatorPage() {
             </div>
           ))}
           {disputes.length === 0 && <p className="text-sm text-ink/65">No active disputes.</p>}
+        </div>
+      )}
+      {tab === "venues" && (
+        <div className="mt-4 space-y-2">
+          {venues.map((v) => (
+            <div key={v.id} className="flex items-center justify-between rounded-xl border border-sky/20 bg-white p-3">
+              <div>
+                <p className="font-bold">{v.name}</p>
+                <p className="font-mono text-[11px] text-ink/65">{String(v.kind).replace(/_/g, " ")}</p>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => reviewVenue(v.id, "verified")} className="rounded-full bg-forest px-3 py-1 text-xs font-bold text-white">
+                  ✓
+                </button>
+                <button onClick={() => reviewVenue(v.id, "rejected")} className="rounded-full border border-brick/30 px-3 py-1 text-xs font-bold text-brick">
+                  ✕
+                </button>
+              </div>
+            </div>
+          ))}
+          {venues.length === 0 && <p className="text-sm text-ink/65">No pending venues.</p>}
         </div>
       )}
       <p className="mt-4 font-mono text-[10px] text-ink/60">
