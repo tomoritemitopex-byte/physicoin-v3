@@ -4,7 +4,9 @@
 //!   physi-proof verify       <challenge> <max_score> <nonce> <grid_hex> [order]
 //!   physi-proof ticket       <challenge> <nonce> <grid_hex> [order]
 //! Exit 0 on success/OK, 2 on FAIL-or-error. Never prints a fake proof.
-use physi_proof::{mine_parallel, mine_lottery, ticket_hex, verify, Grid, MAX_ORDER};
+#[cfg(not(target_arch = "wasm32"))]
+use physi_proof::mine_parallel;
+use physi_proof::{mine_lottery, ticket_hex, verify, Grid, MAX_ORDER};
 
 /// Grid transport: ONE hex char per cell (values are always < 16).
 /// A 6x6 grid is 72 chars; order N is 2*N*N chars.
@@ -40,7 +42,11 @@ fn usage() -> ! {
 }
 
 fn run_mine<const N: usize>(challenge: &[u8], max_score: u32, max_nonces: u64) {
-    match mine_parallel::<N>(challenge, max_score, max_nonces) {
+    #[cfg(not(target_arch = "wasm32"))]
+    let found = mine_parallel::<N>(challenge, max_score, max_nonces);
+    #[cfg(target_arch = "wasm32")]
+    let found = physi_proof::mine::<N>(challenge, max_score, max_nonces);
+    match found {
         Some(p) => {
             println!(
                 "{{\"nonce\":{},\"score\":{},\"grid_hex\":\"{}\"}}",
