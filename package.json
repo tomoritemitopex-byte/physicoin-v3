@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "bash scripts/bend-check.sh && bash scripts/bend-emit.sh && node scripts/migrate.mjs && next build",
-    "build:elm": "elm make elm-src/Mining.elm --optimize --output=public/elm/mining.js",
+    "build:elm": "elm make elm-src/Mining.elm --optimize --output=public/elm/mining.js && elm make elm-src/Rounds.elm --optimize --output=public/elm/rounds.js",
     "prebuild": "npm run build:elm",
     "migrate": "node scripts/migrate.mjs",
     "seed": "node scripts/seed.mjs",
