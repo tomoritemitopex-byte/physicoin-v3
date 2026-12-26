@@ -32,11 +32,14 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "autoprefixer": "^10.4.19",
-    "elm": "0.19.3-0",
+    "elm": "^0.19.3-0",
     "fast-check": "^4.11.0",
     "postcss": "^8.4.39",
     "tailwindcss": "^3.4.6",
     "tsx": "^4.19.2",
     "typescript": "^5.5.4"
+  },
+  "allowScripts": {
+    "elm@0.19.3-0": true
   }
 }
