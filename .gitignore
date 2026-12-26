@@ -5,3 +5,5 @@ node_modules/
 proof/target/
 .vercel
 *.tsbuildinfo
+elm-stuff/
+public/elm/
