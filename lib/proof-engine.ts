@@ -90,10 +90,15 @@ export function scoreGrid(g: Grid): number {
   return total + (n * n - seen.size);
 }
 
-// Fixed climb budget — consensus-critical, bound into ticket preimage.
+// Climb budget — consensus-critical, bound into ticket preimage.
+// Order-scaled to match proof/src/lib.rs climb_iters_for_order: the budget
+// grows with cell count so every lattice order gets the same per-cell grind.
 // Changing it invalidates all tickets (anti-copy-paste guard, container
-// principle: the fixed 1500-step container IS the riddle).
+// principle: the fixed budget IS the riddle).
 export const CLIMB_ITERS = 1500;
+export function climbItersForOrder(order: number): number {
+  return Math.floor((CLIMB_ITERS * order * order) / 36);
+}
 export const PROOF_VERSION = 1;
 /** Argon2id cost (practice grade — must match Rust TICKET_* consts). */
 export const TICKET_MEM_KIB = 8192;
@@ -126,7 +131,7 @@ export function derive(challenge: string, nonce: number, n: number): Grid {
   }
   const g: Grid = { n, rank, reg };
   let best = scoreGrid(g);
-  for (let k = 0; k < CLIMB_ITERS; k++) {
+  for (let k = 0; k < climbItersForOrder(n); k++) {
     const tweakRanks = prg.below(2) === 0;
     const a = prg.below(n);
     const b = prg.below(n);
@@ -235,13 +240,13 @@ export async function ticketHex(challenge: string, nonce: number, g: Grid): Prom
   new DataView(nb.buffer).setBigUint64(0, BigInt(nonce), true);
   const gb = gridBytes(g);
   const enc = new TextEncoder().encode(challenge);
-  // Pw: enc || nonce LE || gb || CLIMB_ITERS LE u32 || PROOF_VERSION u8 || order u8
+  // Pw: enc || nonce LE || gb || climbItersForOrder(order) LE u32 || PROOF_VERSION u8 || order u8
   const pw = new Uint8Array(enc.length + 8 + gb.length + 6);
   pw.set(enc, 0);
   pw.set(nb, enc.length);
   pw.set(gb, enc.length + 8);
   let off = enc.length + 8 + gb.length;
-  new DataView(pw.buffer).setUint32(off, CLIMB_ITERS, true);
+  new DataView(pw.buffer).setUint32(off, climbItersForOrder(g.n), true);
   off += 4;
   pw[off++] = PROOF_VERSION;
   pw[off++] = g.n;

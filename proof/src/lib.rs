@@ -276,6 +276,8 @@ pub fn mine<const N: usize>(challenge: &[u8], difficulty: u32, max_nonces: u64) 
 }
 
 /// Parallel miner (rayon): same result as `mine` — the LOWEST winning nonce.
+/// Not built for wasm32: no OS threads there; `mine` is the deterministic core.
+#[cfg(all(not(target_arch = "wasm32"), feature = "parallel"))]
 pub fn mine_parallel<const N: usize>(challenge: &[u8], difficulty: u32, max_nonces: u64) -> Option<Proof<N>> {
     use rayon::prelude::*;
     (0..max_nonces).into_par_iter().find_first(|&nonce| {
@@ -492,7 +494,14 @@ pub fn submit<const N: usize>(challenge: &[u8], diff: &Difficulty, max_nonces: u
             }
         }
     }
-    mine_parallel::<N>(challenge, diff.max_score, max_nonces).ok_or(SubmitError::BudgetExhausted)
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        mine_parallel::<N>(challenge, diff.max_score, max_nonces).ok_or(SubmitError::BudgetExhausted)
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        mine::<N>(challenge, diff.max_score, max_nonces).ok_or(SubmitError::BudgetExhausted)
+    }
 }
 
 /// Protocol-level verify: lattice order must match, then the cheap check.

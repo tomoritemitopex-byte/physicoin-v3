@@ -13,6 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - run: npm ci
       - uses: dtolnay/rust-toolchain@stable
       - name: engine tests
         run: cargo test --release --manifest-path proof/Cargo.toml
@@ -31,6 +33,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - name: Property-based tests (fast-check)
+        run: npm run test:props
       # No DATABASE_URL here on purpose: migrate must skip gracefully,
       # and the build must pass with empty feeds (degraded, never red).
       - run: npm run build
