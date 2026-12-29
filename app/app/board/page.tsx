@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import QuizPost from "@/components/road/QuizPost";
+import { WireBox } from "@/components/ui-test/WireBox";
+import { DataReadout } from "@/components/ui-test/DataReadout";
+import { IonButton } from "@/components/ui-test/IonButton";
 
 type Slip = {
   id: string;
@@ -99,19 +102,12 @@ function heatFromSlips(slips: Slip[]): { heat: Record<string,number>, hottest: s
   return { heat, hottest, max };
 }
 
-/* sparkline: tiny SVG + mini timeline — no DB, purely tx_counts
-   Bend spec in bend/Emit.bend (parallel per-block counts) is the
-   specification; TS below is the runtime (Array.map sequential placeholder,
-   additive, no new tables). Bend verified via `bend --check-only`. */
 function ChainSparkline({ blocks, loading }: { blocks: BlockRow[]; loading: boolean }) {
   const last5 = blocks.slice(0, 5);
   // chronological left->right = oldest to newest
-  // NOTE: Bend spec (Emit.bend counts) is the parallel specification;
-  // TS Array.map below is the runtime — additive, no new tables.
   const ordered = [...last5].reverse();
   const counts = ordered.map((b) => Math.max(0, b.tx_count ?? 0));
   const max = Math.max(1, ...counts, 1);
-  // SVG coords: width 100, height 28, padding 2
   const w = 100, h = 28, pad = 2;
   const step = ordered.length > 1 ? (w - pad * 2) / (ordered.length - 1) : w - pad * 2;
   const points = counts.map((c, i) => {
@@ -122,44 +118,64 @@ function ChainSparkline({ blocks, loading }: { blocks: BlockRow[]; loading: bool
   const area = counts.length > 1 ? `${pad},${h - pad} ${points} ${pad + (counts.length - 1) * step},${h - pad}` : "";
   const isMoving = counts.some((c) => c > 0) || ordered.some((b) => b.status === "closed");
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-sky/25 bg-white px-3 py-2.5 shadow-sm sm:px-4">
+    <div className="flex items-center gap-3 border border-wire bg-void-lattice/80 px-4 py-2.5">
       <div className="shrink-0">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink/60">Chain pulse · last 5</p>
+        <p className="font-mono text-[10px] tracking-[0.06em] text-plasma/40">Chain pulse · last 5</p>
         <div className="mt-0.5 flex items-center gap-1.5">
-          <span className={`inline-block h-2 w-2 rounded-full ${isMoving && !loading ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,.6)]" : "bg-ink/20"} ${isMoving && !loading ? "animate-pulse" : ""}`} aria-hidden />
-          <span className="font-mono text-xs font-bold tabular-nums text-ink">{loading ? "syncing…" : isMoving ? "moving" : "idle · genesis"}</span>
-          <span className="font-mono text-[11px] text-ink/60">tx/block</span>
+          <span
+            className={`inline-block h-2 w-2 rounded-full ${
+              isMoving && !loading
+                ? "bg-ion-primary shadow-[0_0_8px_rgba(0,240,255,0.6)] animate-pulse"
+                : "bg-wire"
+            }`}
+            aria-hidden
+          />
+          <span className="font-mono text-xs font-bold tabular-nums text-plasma">
+            {loading ? "syncing…" : isMoving ? "moving" : "idle · genesis"}
+          </span>
         </div>
       </div>
-      <div className="hidden h-9 w-px shrink-0 bg-sky/20 sm:block" aria-hidden />
+      <div className="hidden h-9 w-px shrink-0 bg-wire sm:block" aria-hidden />
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <svg viewBox={`0 0 ${w} ${h}`} className="h-7 w-[120px] shrink-0 sm:w-[160px]" preserveAspectRatio="none" aria-hidden>
-          {area && <polygon points={area} fill="rgba(125,211,252,0.22)" stroke="none" />}
-          {points && <polyline points={points} fill="none" stroke="#0369a1" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />}
+          {area && <polygon points={area} fill="rgba(0,240,255,0.10)" stroke="none" />}
+          {points && <polyline points={points} fill="none" stroke="#00F0FF" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />}
           {counts.map((c, i) => {
             const x = pad + i * step;
             const y = h - pad - (c / max) * (h - pad * 2);
-            return <circle key={i} cx={x} cy={y} r={counts.length === 1 ? 2.5 : 2} fill={c > 0 ? "#0369a1" : "#cbd5e1"} stroke="white" strokeWidth={0.9} />;
+            return <circle key={i} cx={x} cy={y} r={counts.length === 1 ? 2.5 : 1.8} fill={c > 0 ? "#00F0FF" : "#1B2635"} stroke="#0D1117" strokeWidth={0.9} />;
           })}
         </svg>
         <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
           {loading ? (
-            <span className="font-mono text-[11px] text-ink/60">…</span>
+            <span className="font-mono text-[11px] text-plasma/40">…</span>
           ) : ordered.length === 0 ? (
-            <span className="font-mono text-[11px] text-ink/60">no blocks yet — mine to start</span>
+            <span className="font-mono text-[11px] text-plasma/40">no blocks yet — mine to start</span>
           ) : (
             ordered.map((b, i) => (
               <span key={b.number} className="flex items-center gap-1">
-                <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 font-mono text-[10px] font-bold tabular-nums ${b.status === "closed" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-sky/20 bg-sky/10 text-ink/60"}`} title={`#${b.number} · ${b.tx_count ?? 0} txs · ${shortHex(b.prev_hash, 6, 4)} → ${shortHex((b as any).winning_ticket, 6, 4)}`}>
+                <span
+                  className={`inline-flex items-center gap-1 border px-2 py-1 font-mono text-[10px] font-bold tabular-nums ${
+                    b.status === "closed"
+                      ? "border-ion-primary/30 bg-ion-primary/5 text-ion-primary"
+                      : "border-wire text-plasma/50"
+                  }`}
+                  title={`#${b.number} · ${b.tx_count ?? 0} txs · ${shortHex(b.prev_hash, 6, 4)} → ${shortHex((b as any).winning_ticket, 6, 4)}`}
+                >
                   #{b.number}·{b.tx_count ?? 0}
                 </span>
-                {i < ordered.length - 1 && <span className="font-mono text-[10px] text-accent/50">→</span>}
+                {i < ordered.length - 1 && <span className="font-mono text-[10px] text-ion-secondary/60">→</span>}
               </span>
             ))
           )}
         </div>
       </div>
-      <a href="/app/rounds" className="hidden shrink-0 rounded-full border border-ink/10 bg-ink px-3 py-1.5 font-mono text-[11px] font-bold text-white hover:bg-accent sm:inline-flex">View chain →</a>
+      <a
+        href="/app/rounds"
+        className="hidden shrink-0 border border-ion-primary px-3 py-1.5 font-mono text-[11px] text-ion-primary hover:bg-ion-primary hover:text-void sm:inline-flex"
+      >
+        View chain →
+      </a>
     </div>
   );
 }
@@ -261,41 +277,45 @@ function GrowthPulse() {
   useEffect(() => { load(); }, [load]);
 
   const compounding = !saturated && (newWallets ?? 0) > 5 && (winRate ?? 0) > 30;
-  const status = saturated
-    ? { label: "Saturated — consider listing", dot: "bg-amber-500", bg: "bg-amber-50", border: "border-amber-200", text: "text-amber-800" }
-    : compounding
-    ? { label: "Compounding — invite now", dot: "bg-emerald-500", bg: "bg-emerald-50", border: "border-emerald-200", text: "text-emerald-800" }
-    : { label: "Steady — keep building", dot: "bg-sky", bg: "bg-sky/10", border: "border-sky/20", text: "text-ink/70" };
-
   return (
-    <div className={`mt-3 rounded-2xl border ${status.border} ${status.bg} px-3 py-3 shadow-sm sm:px-4`}>
+    <div className="mt-4 border border-wire bg-void-lattice/60 px-4 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink/65">Growth Pulse · 7d</span>
-          {degraded && <span className="rounded-full bg-ink/10 px-2 py-0.5 font-mono text-[10px] text-ink/65">cached</span>}
+          <span className="font-mono text-[10px] tracking-[0.06em] text-plasma/40">Growth pulse · 7d</span>
+          {degraded && <span className="border border-wire px-2 py-0.5 font-mono text-[10px] text-plasma/40">cached</span>}
         </div>
-        <span className={`inline-flex items-center gap-1.5 rounded-full border ${status.border} bg-white px-2.5 py-1 font-mono text-[11px] font-bold ${status.text}`}>
-          <span className={`h-2 w-2 rounded-full ${status.dot} ${saturated || compounding ? "animate-pulse" : ""}`} aria-hidden />
-          {status.label}
+        <span
+          className={`inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[10px] ${
+            saturated
+              ? "border-ion-secondary/40 text-ion-secondary"
+              : compounding
+                ? "border-ion-primary/40 text-ion-primary"
+                : "border-wire text-plasma/60"
+          }`}
+        >
+          <span
+            className={`h-2 w-2 rounded-full ${
+              saturated ? "bg-ion-secondary" : compounding ? "bg-ion-primary" : "bg-plasma/40"
+            } ${saturated || compounding ? "animate-pulse" : ""}`}
+            aria-hidden
+          />
+          {saturated ? "Saturated — consider listing" : compounding ? "Compounding — invite now" : "Steady — keep building"}
         </span>
       </div>
-      <div className="mt-2 grid grid-cols-3 gap-2">
-        <div className="rounded-xl bg-white px-2.5 py-2 text-center shadow-sm sm:px-3">
-          <p className="font-mono text-[9px] uppercase tracking-widest text-ink/60">New wallets</p>
-          <p className="font-mono text-[15px] font-black tabular-nums text-ink">{loading && newWallets === null ? "…" : String(newWallets ?? 0)}</p>
+      <div className="mt-3 grid grid-cols-3 gap-px bg-wire">
+        <div className="bg-void-lattice/80 p-3">
+          <DataReadout label="New wallets" value={loading && newWallets === null ? "…" : String(newWallets ?? 0)} tone={compounding ? "primary" : "plasma"} />
         </div>
-        <div className="rounded-xl bg-white px-2.5 py-2 text-center shadow-sm sm:px-3">
-          <p className="font-mono text-[9px] uppercase tracking-widest text-ink/60">Slips posted</p>
-          <p className="font-mono text-[15px] font-black tabular-nums text-ink">{loading && slips7d === null ? "…" : String(slips7d ?? 0)}</p>
+        <div className="bg-void-lattice/80 p-3">
+          <DataReadout label="Slips posted" value={loading && slips7d === null ? "…" : String(slips7d ?? 0)} tone="plasma" />
         </div>
-        <div className="rounded-xl bg-white px-2.5 py-2 text-center shadow-sm sm:px-3">
-          <p className="font-mono text-[9px] uppercase tracking-widest text-ink/60">Win rate</p>
-          <p className="font-mono text-[15px] font-black tabular-nums text-ink">{loading && winRate === null ? "…" : `${winRate ?? 0}%`}</p>
+        <div className="bg-void-lattice/80 p-3">
+          <DataReadout label="Win rate" value={loading && winRate === null ? "…" : `${winRate ?? 0}%`} tone="plasma" />
         </div>
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 font-mono text-[10px] leading-none">
-        <span className="text-ink/60">invite drives wallets · slips drive tx · wins drive chain</span>
-        <button onClick={load} className="font-bold text-ink/60 hover:text-ink">↻ refresh</button>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-1 font-mono text-[10px] text-plasma/40">
+        <span>invite drives wallets · slips drive tx · wins drive chain</span>
+        <button onClick={load} className="text-plasma/50 hover:text-plasma">↻ refresh</button>
       </div>
     </div>
   );
@@ -627,93 +647,116 @@ export default function BoardPage() {
     : 0;
 
   return (
-    <div className="min-h-screen bg-paper pb-16 text-ink">
-      {/* sky header ruled */}
-      <div className="mx-auto max-w-[1120px] px-4 pt-6 sm:px-6">
-        {/* eyebrow */}
-        <p className="kicker text-brick">timetable + mining · one board</p>
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
-          <h1 className="text-5xl leading-[0.9] sm:text-6xl">
-            BOARD<span className="text-brick">.</span>
-          </h1>
-          <p className="max-w-[560px] text-[13px] leading-relaxed text-ink/60">
-            Post a notice → it sits in the mempool → miners lottery it in → a block locks it with <span className="font-mono text-[11px]">prev_hash</span> + <span className="font-mono text-[11px]">tx_root</span> → chain.
-            <span className="ml-1 font-semibold text-ink/80">No new coin, no new post — same products, one view.</span>
+    <div className="min-h-screen pb-16">
+      <div className="mx-auto max-w-[1120px] px-4 pt-4 sm:px-6">
+        {/* Header */}
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="kicker text-ion-primary">Board</p>
+            <h1 className="mt-1 font-display text-4xl leading-none tracking-tight text-plasma sm:text-5xl">
+              Timetable <span className="text-ion-secondary">+</span> mining.
+            </h1>
+          </div>
+          <p className="max-w-[520px] font-mono text-[11px] leading-relaxed text-plasma/50">
+            Post a notice → mempool → miners lottery it → a block locks it with prev_hash + tx_root → chain.
           </p>
         </div>
 
-        {/* CHAIN PULSE — sparkline (last 5 blocks' tx_counts) — visible without opening /app/rounds */}
+        {/* Chain pulse */}
         <div className="mt-4">
           <ChainSparkline blocks={blocks} loading={chainLoading} />
-          {chainError && blocks.length > 0 && <p className="mt-1 font-mono text-[11px] text-amber-700">{chainError}</p>}
+          {chainError && blocks.length > 0 && <p className="mt-1 font-mono text-[11px] text-ion-secondary">{chainError}</p>}
         </div>
-        {/* HEAT HALL — one-glance pending heat
-            Bend spec (bend/Emit.bend hall_heat: count*2) is the specification; TS
-            (heatFromSlips + serverHeat) is authoritative, verified via `bend --check-only`. */}
-        {/* HEAT HALL — one-glance pending heat */}
+
+        {/* Heat Hall */}
         {(() => {
           const local = heatFromSlips(slips);
           const useHeat = serverHeat || local.heat;
-          let hottest: string|null = local.hottest;
+          let hottest: string | null = local.hottest;
           let max = local.max;
           if (serverHeat) {
-            let m=0; let h:string|null=null;
-            for (const id of BUILDING_IDS) { const c = (serverHeat as any)[id]||0; if (c>m){m=c; h=id;} }
-            if (m>0){ hottest=h; max=m; }
+            let m = 0; let h: string | null = null;
+            for (const id of BUILDING_IDS) { const c = (serverHeat as any)[id] || 0; if (c > m) { m = c; h = id; } }
+            if (m > 0) { hottest = h; max = m; }
           }
           const label = hottest ? (BUILDING_LABEL[hottest] || hottest) : "";
           return (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-[3px] border-ink bg-white px-3 py-2 shadow-brutal-sm">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink/65">Heat Hall</span>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-wire bg-void-lattice/80 px-4 py-2.5">
+              <span className="font-mono text-[10px] tracking-[0.06em] text-plasma/40">Heat hall</span>
               {hottest ? (
                 <span className="flex items-center gap-2 font-mono text-[11px]">
-                  <span className="inline-block h-2 w-2 rounded-full bg-brick animate-pulse" aria-hidden />
-                  <span className="font-bold text-brick">{label} hottest · {max} pending</span>
-                  <span className="hidden sm:inline text-ink/60">open Roadmap → tap red hall for ×1.5</span>
-                  <button onClick={() => {
-                    try { localStorage.setItem(HEAT_BOOST_KEY, JSON.stringify({ buildingId: hottest, ts: Date.now() })); setBoostHall(hottest); setHeatToast(`Next ticket ×1.5 for ${label}`); setTimeout(()=>setHeatToast(""),2600);} catch {}
-                  }} className="ml-1 border-2 border-ink bg-coral px-2.5 py-1 text-[11px] font-bold text-ink hover:bg-coral/90">Tap ×1.5</button>
+                  <span className="inline-block h-2 w-2 rounded-full bg-ion-secondary animate-pulse" aria-hidden />
+                  <span className="font-bold text-ion-secondary">{label} hottest · {max} pending</span>
+                  <span className="hidden text-plasma/40 sm:inline">open Roadmap → tap red hall for ×1.5</span>
+                  <button
+                    onClick={() => {
+                      try {
+                        localStorage.setItem(HEAT_BOOST_KEY, JSON.stringify({ buildingId: hottest, ts: Date.now() }));
+                        setBoostHall(hottest);
+                        setHeatToast(`Next ticket ×1.5 for ${label}`);
+                        setTimeout(() => setHeatToast(""), 2600);
+                      } catch {}
+                    }}
+                    className="ml-1 border border-ion-secondary px-2.5 py-1 text-[11px] text-ion-secondary hover:bg-ion-secondary hover:text-void"
+                  >
+                    Tap ×1.5
+                  </button>
                 </span>
               ) : (
-                <span className="font-mono text-[11px] text-ink/60">no pending heat — post a slip</span>
+                <span className="font-mono text-[11px] text-plasma/40">no pending heat — post a slip</span>
               )}
-              {boostHall && <span className="rounded-full bg-amber-100 px-2.5 py-1 font-mono text-[10px] font-bold text-amber-800">Next ticket ×1.5 for {BUILDING_LABEL[boostHall] || boostHall}</span>}
+              {boostHall && (
+                <span className="border border-ion-secondary/40 px-2.5 py-1 font-mono text-[10px] text-ion-secondary">
+                  Next ticket ×1.5 for {BUILDING_LABEL[boostHall] || boostHall}
+                </span>
+              )}
             </div>
           );
         })()}
-        {heatToast && <div role="status" className="mt-2 rounded-full bg-ink px-3 py-1.5 text-center font-mono text-xs font-bold text-white">{heatToast}</div>}
-        {/* NAME VOTES — pending hall alias disputes (vine visibility) */}
-        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200/60 bg-amber-50/80 px-3 py-2 shadow-sm">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-amber-800">Name votes</span>
+        {heatToast && (
+          <div role="status" className="mt-2 border border-ion-primary/40 bg-ion-primary/5 px-3 py-1.5 text-center font-mono text-[11px] text-ion-primary">
+            {heatToast}
+          </div>
+        )}
+
+        {/* Name votes */}
+        <div className="mt-2 flex flex-wrap items-center gap-2 border border-wire bg-void-lattice/60 px-4 py-2.5">
+          <span className="font-mono text-[10px] tracking-[0.06em] text-plasma/40">Name votes</span>
           {aliasLoading ? (
-            <span className="font-mono text-[11px] text-ink/60">syncing…</span>
+            <span className="font-mono text-[11px] text-plasma/40">syncing…</span>
           ) : aliases.length === 0 ? (
-            <span className="font-mono text-[11px] text-ink/60">no pending hall disputes — e.g. LT1 vs Lecture Theatre 1 will appear here</span>
+            <span className="font-mono text-[11px] text-plasma/40">no pending hall disputes — e.g. LT1 vs Lecture Theatre 1 will appear here</span>
           ) : (
             <div className="flex flex-1 flex-wrap items-center gap-2">
               {aliases.slice(0, 3).map((a) => (
-                <span key={a.id} className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-white px-2.5 py-1 font-mono text-[11px] shadow-sm">
-                  <span className="font-bold text-ink">{a.alias} → {a.canonical}</span>
-                  <span className="rounded-full bg-ink/5 px-1.5 py-0.5 text-[10px] tabular-nums text-ink/60">{Number(a.votes_yes) || 0}Y · {Number(a.votes_no) || 0}N</span>
+                <span key={a.id} className="inline-flex items-center gap-1.5 border border-wire bg-void-lattice px-2.5 py-1 font-mono text-[11px]">
+                  <span className="text-plasma">{a.alias} → {a.canonical}</span>
+                  <span className="border border-wire px-1.5 py-0.5 text-[10px] tabular-nums text-plasma/40">
+                    {Number(a.votes_yes) || 0}Y · {Number(a.votes_no) || 0}N
+                  </span>
                   <button
                     onClick={() => voteAlias(a)}
                     disabled={!!aliasBusy || (!uid || !session)}
-                    className={`ml-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${uid && session ? "bg-amber-500 text-white hover:bg-amber-600" : "bg-ink/10 text-ink/30 cursor-not-allowed"} disabled:opacity-50`}
+                    className={`ml-0.5 border px-2 py-0.5 text-[10px] ${
+                      uid && session
+                        ? "border-ion-secondary text-ion-secondary hover:bg-ion-secondary hover:text-void"
+                        : "border-wire text-plasma/30 cursor-not-allowed"
+                    } disabled:opacity-50`}
                     title={uid && session ? "Vote yes (25 cap respected)" : "Unlock wallet on Profile to vote"}
                   >
                     {aliasBusy === a.id ? "…" : "Vote"}
                   </button>
                 </span>
               ))}
-              <a href="/app/roadmap" className="font-mono text-[11px] font-bold text-amber-700 hover:underline">all →</a>
+              <a href="/app/roadmap" className="font-mono text-[11px] text-ion-primary hover:underline">all →</a>
             </div>
           )}
         </div>
-        {aliasMsg && <p className="mt-1 font-mono text-[11px] text-ink/60" role="status">{aliasMsg}</p>}
+        {aliasMsg && <p className="mt-1 font-mono text-[11px] text-plasma/50" role="status">{aliasMsg}</p>}
 
-        {/* FLOWCHART — 5 steps, wraps on a phone (no hidden horizontal scroll) */}
-        <div className="mt-5">
-          <div className="flex flex-wrap items-center gap-2 rounded-[20px] border border-sky/25 bg-white/80 px-3 py-3 shadow-sm sm:justify-between sm:px-4">
+        {/* Flowchart — 5 steps */}
+        <div className="mt-4">
+          <div className="flex flex-wrap items-center gap-2 border border-wire bg-void-lattice/60 px-3 py-3 sm:justify-between sm:px-4">
             {[
               { n: "1", label: "Post", sub: "you pin it", href: "/app/board" },
               { n: "2", label: "Mempool", sub: "pending", href: "/app/board" },
@@ -722,35 +765,27 @@ export default function BoardPage() {
               { n: "5", label: "Chain", sub: "checkable", href: "/app/rounds" },
             ].map((p, i) => (
               <div key={p.label} className="flex items-center gap-2">
-                <a href={p.href} className="flex items-center gap-2 rounded-full border border-ink/10 bg-white px-3 py-2 shadow-sm hover:border-ink/40">
-                  <span className="grid h-6 w-6 place-items-center rounded-full bg-ink text-[11px] font-black text-white">{p.n}</span>
+                <a href={p.href} className="flex items-center gap-2 border border-wire bg-void-lattice px-3 py-2 hover:border-ion-primary/40">
+                  <span className="grid h-6 w-6 place-items-center border border-ion-primary/40 font-mono text-[10px] text-ion-primary">{p.n}</span>
                   <div className="pr-1 text-left leading-none">
-                    <p className="text-[13px] font-black tracking-tight">{p.label}</p>
-                    <p className="font-mono text-[10px] text-ink/65">{p.sub}</p>
+                    <p className="text-[12px] text-plasma">{p.label}</p>
+                    <p className="mt-0.5 font-mono text-[10px] text-plasma/40">{p.sub}</p>
                   </div>
                 </a>
-                {i < 4 && <span className="px-1 font-mono text-[14px] font-black text-accent/60">→</span>}
+                {i < 4 && <span className="px-1 font-mono text-[12px] text-ion-secondary/60">→</span>}
               </div>
             ))}
           </div>
-          <p className="mt-2 text-center font-mono text-[10px] tracking-wide text-ink/65">
-            post → classmates say yes → the block remembers it
-          </p>
         </div>
 
-        {/* CENTER — 3 columns, stack on mobile */}
-        <section className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {/* LEFT — Live slips (mempool) */}
-          <div className="flex min-h-[420px] flex-col rounded-[20px] border border-sky/25 bg-white p-4 shadow-sm sm:p-5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-[17px] font-black tracking-tight">Live slips</h2>
-              <span className="rounded-full bg-sky/20 px-2.5 py-1 font-mono text-[10px] font-bold tracking-wide text-ink/60">
-                {slipsLoading ? "…" : `${slips.length} pending`}
-              </span>
-            </div>
-            <p className="mt-1 font-mono text-[11px] leading-relaxed text-ink/65">Mempool — newest venue changes, awaiting votes. Up to 12 seal into the next block.</p>
+        {/* CENTER — 3 columns */}
+        <section className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {/* LEFT — Live slips */}
+          <WireBox label="Live slips" tag={slipsLoading ? "…" : `${slips.length} pending`} glow="primary" className="flex min-h-[420px] flex-col">
+            <p className="font-mono text-[10px] leading-relaxed text-plasma/40">
+              Mempool — newest venue changes, awaiting votes. Up to 12 seal into the next block.
+            </p>
 
-            {/* Conversational posting — prompt engineering IS the interface (3-step, one tap, progress bar) */}
             <div className="mt-3">
               <QuizPost
                 variant="board"
@@ -760,45 +795,42 @@ export default function BoardPage() {
                 }}
               />
               {!uid && (
-                <p className="mt-2 font-mono text-[10px] text-brick">
+                <p className="mt-2 font-mono text-[10px] text-ion-secondary">
                   Need a handle — <a href="/app/profile" className="underline">create one on Profile</a>
                 </p>
               )}
             </div>
 
-            {/* slips list */}
             <div className="mt-4 flex-1 space-y-3">
               {slipsLoading ? (
                 <>
                   {[0, 1, 2].map((k) => (
-                    <div key={k} className="slip animate-pulse p-4">
-                      <div className="h-3 w-24 rounded bg-ink/10" />
-                      <div className="mt-2 h-4 w-3/4 rounded bg-ink/10" />
-                      <div className="mt-2 h-3 w-1/2 rounded bg-ink/10" />
+                    <div key={k} className="border border-wire bg-void-lattice/60 p-4">
+                      <div className="h-2 w-24 bg-wire" />
+                      <div className="mt-2 h-3 w-3/4 bg-wire" />
+                      <div className="mt-2 h-2 w-1/2 bg-wire" />
                     </div>
                   ))}
                 </>
               ) : slipsError ? (
-                <div className="rounded-xl border border-brick/20 bg-brick/5 px-3 py-3 font-mono text-xs text-brick">
+                <div className="border border-ion-secondary/30 bg-ion-secondary/5 px-3 py-3 font-mono text-[11px] text-ion-secondary">
                   {slipsError}
-                  <button onClick={loadSlips} className="ml-2 font-bold underline">Retry</button>
+                  <button onClick={loadSlips} className="ml-2 underline">Retry</button>
                 </div>
               ) : slips.length === 0 ? (
-                <div className="slip border-dashed p-6 text-center">
-                  <p className="font-display text-[15px] font-bold">No pending slips</p>
-                  <p className="mt-1 font-mono text-xs text-ink/65">Be first — tap Post a slip above.</p>
+                <div className="border border-dashed border-wire p-6 text-center">
+                  <p className="font-display text-[15px] text-plasma">No pending slips</p>
+                  <p className="mt-1 font-mono text-[11px] text-plasma/40">Be first — tap Post a slip above.</p>
                 </div>
               ) : (
-                // Bend spec (bend/Face.bend face_cells, parallel) is the specification,
-                // verified via `bend --check-only`; TS Array.map below is the runtime.
                 slips.map((s) => (
-                  <div key={s.id} className="slip p-4 pt-5 transition-transform duration-200 hover:scale-[1.015] hover:shadow-lg">
-                    <p className="tnum font-mono text-[11px] text-ink/65">
+                  <div key={s.id} className="border border-wire bg-void-lattice/60 p-4 transition-colors hover:border-ion-primary/40">
+                    <p className="tnum font-mono text-[10px] tracking-[0.04em] text-plasma/40">
                       {String(s.event_time).slice(0, 5)} · {String(s.event_date).slice(0, 10)} · {s.status === "verified" ? "✓ confirmed" : "pending"}
                     </p>
-                    <p className="font-display mt-0.5 text-[15px] font-black leading-snug tracking-tight">{s.venue}</p>
-                    <p className="text-[13px] font-semibold leading-snug text-ink/80">{s.title}</p>
-                    <p className="mt-1 font-mono text-[10px] text-ink/60">
+                    <p className="mt-1 font-display text-[15px] leading-snug text-plasma">{s.venue}</p>
+                    <p className="text-[12px] leading-snug text-plasma/70">{s.title}</p>
+                    <p className="mt-1 font-mono text-[10px] text-plasma/40">
                       {s.scope_type === "general"
                         ? "whole cohort"
                         : s.scope_type === "programme"
@@ -813,163 +845,162 @@ export default function BoardPage() {
               )}
             </div>
 
-            <a href="/app/roadmap" className="mt-3 inline-flex items-center gap-1 self-start font-mono text-[11px] font-bold text-accent hover:underline">
-              Open full feed
-              <span aria-hidden>→</span>
+            <a href="/app/roadmap" className="mt-4 inline-flex items-center gap-1 self-start font-mono text-[11px] text-ion-primary hover:underline">
+              Open full feed <span aria-hidden>→</span>
             </a>
-          </div>
+          </WireBox>
 
           {/* CENTER — Current mining round */}
-          <div className="flex min-h-[420px] flex-col rounded-[20px] border border-ink/10 bg-ink p-4 text-white shadow-sm sm:p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-[17px] font-black tracking-tight">Current round</h2>
-              <span className={`rounded-full px-2.5 py-1 font-mono text-[10px] font-bold tracking-wide ${round?.status === "open" ? "bg-emerald-400 text-ink" : "bg-white/15 text-white/70"}`}>
-                {roundLoading ? "syncing…" : round ? round.status : "—"}
-              </span>
-            </div>
-            <p className="mt-1 font-mono text-[11px] leading-relaxed text-white/55">One tap = 64 tickets, best kept. Lowest wins when time hits 0.</p>
+          <WireBox
+            label="Current round"
+            tag={roundLoading ? "syncing…" : round ? round.status : "—"}
+            glow={round?.status === "open" ? "primary" : "none"}
+            className="flex min-h-[420px] flex-col"
+          >
+            <p className="font-mono text-[10px] leading-relaxed text-plasma/40">
+              One tap = 64 tickets, best kept. Lowest wins when time hits 0.
+            </p>
 
             {roundLoading ? (
-              <div className="mt-5 space-y-3">
-                <div className="h-10 animate-pulse rounded-xl bg-white/10" />
+              <div className="mt-4 space-y-3">
+                <div className="h-10 animate-pulse bg-wire/60" />
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="h-20 animate-pulse rounded-2xl bg-white/10" />
-                  <div className="h-20 animate-pulse rounded-2xl bg-white/10" />
+                  <div className="h-16 animate-pulse bg-wire/60" />
+                  <div className="h-16 animate-pulse bg-wire/60" />
                 </div>
-                <div className="h-14 animate-pulse rounded-full bg-white/10" />
+                <div className="h-12 animate-pulse bg-wire/60" />
               </div>
             ) : roundError ? (
-              <div className="mt-4 rounded-xl border border-white/15 bg-white/5 px-3 py-3 font-mono text-xs text-white/80">
+              <div className="mt-4 border border-ion-secondary/30 bg-ion-secondary/5 px-3 py-3 font-mono text-[11px] text-ion-secondary">
                 {roundError}
-                <button onClick={loadRound} className="ml-2 font-bold underline">Retry</button>
+                <button onClick={loadRound} className="ml-2 underline">Retry</button>
               </div>
             ) : round ? (
               <>
-                {/* stats row */}
-                <div className="mt-4 grid grid-cols-3 gap-2">
-                  <div className="rounded-2xl bg-white px-3 py-3 text-ink">
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Round</p>
-                    <p className="font-display mt-0.5 text-xl font-black tabular-nums">#{round.round}</p>
+                <div className="mt-4 grid grid-cols-3 gap-px bg-wire">
+                  <div className="bg-void-lattice/80 p-3">
+                    <p className="font-mono text-[10px] text-plasma/40">Round</p>
+                    <p className="mt-0.5 font-display text-xl tabular-nums text-plasma">#{round.round}</p>
                   </div>
-                  <div className="rounded-2xl bg-white px-3 py-3 text-ink">
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Ends in</p>
-                    <p className={`font-display mt-0.5 text-xl font-black tabular-nums ${secondsLeft <= 15 ? "text-brick" : "text-ink"}`}>{fmtTimeLeft(secondsLeft)}</p>
+                  <div className="bg-void-lattice/80 p-3">
+                    <p className="font-mono text-[10px] text-plasma/40">Ends in</p>
+                    <p className={`mt-0.5 font-display text-xl tabular-nums ${secondsLeft <= 15 ? "text-ion-secondary" : "text-plasma"}`}>
+                      {fmtTimeLeft(secondsLeft)}
+                    </p>
                   </div>
-                  <div className="rounded-2xl bg-white px-3 py-3 text-ink">
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Reward</p>
-                    <p className="font-display mt-0.5 text-xl font-black tabular-nums">{round.reward} <span className="text-[11px] font-bold text-ink/60">$PHY</span></p>
+                  <div className="bg-void-lattice/80 p-3">
+                    <p className="font-mono text-[10px] text-plasma/40">Reward</p>
+                    <p className="mt-0.5 font-display text-xl tabular-nums text-plasma">
+                      {round.reward} <span className="font-mono text-[10px] text-plasma/40">$PHY</span>
+                    </p>
                   </div>
                 </div>
 
-                {/* bar */}
-                <div className="mt-3 rounded-2xl bg-white/10 px-3 py-3">
-                  <div className="flex items-center justify-between font-mono text-[11px]">
-                    <span className="tracking-widest text-white/60">BAR</span>
-                    <span className="font-bold tabular-nums text-white">{round.difficulty}</span>
+                <div className="mt-3 border border-wire px-3 py-3">
+                  <div className="flex items-center justify-between font-mono text-[10px]">
+                    <span className="text-plasma/40">Bar</span>
+                    <span className="tabular-nums text-plasma">{round.difficulty}</span>
                   </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/30">
-                    <div className="h-full rounded-full bg-gradient-to-r from-sky to-white transition-all" style={{ width: `${barPct}%` }} />
+                  <div className="mt-2 h-1 overflow-hidden bg-wire">
+                    <div className="h-full bg-ion-primary transition-all duration-700" style={{ width: `${barPct}%` }} />
                   </div>
-                  <p className="mt-1.5 font-mono text-[10px] leading-none text-white/50">Beat the bar to get a ticket · lower ticket wins</p>
+                  <p className="mt-1.5 font-mono text-[10px] text-plasma/30">Beat the bar to get a ticket · lower ticket wins</p>
                 </div>
 
-                {/* tickets */}
                 <div className="mt-3 grid grid-cols-1 gap-2">
-                  <div className="rounded-2xl border border-white/10 bg-white/5 px-3 py-3">
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-white/50">Leader ticket</p>
-                    <p className="mt-1 truncate font-mono text-[12px] font-bold tabular-nums" title={round.leader?.ticket || undefined}>
+                  <div className="border border-wire bg-void-lattice/50 px-3 py-3">
+                    <p className="font-mono text-[10px] text-plasma/40">Leader ticket</p>
+                    <p className="mt-1 truncate font-mono text-[11px] tabular-nums text-plasma" title={round.leader?.ticket || undefined}>
                       {round.leader?.ticket ? `0x${shortHex(round.leader.ticket, 12, 8)}` : "— be first"}
                     </p>
-                    <p className="font-mono text-[10px] text-white/40">{round.leader ? "current best — beat it" : "no leader yet"}</p>
                   </div>
-                  <div className="rounded-2xl border border-white/10 bg-white/5 px-3 py-3">
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-white/50">Last code</p>
-                    <p className="mt-1 truncate font-mono text-[11px] font-bold tabular-nums" title={round.prev_hash || undefined}>
+                  <div className="border border-wire bg-void-lattice/50 px-3 py-3">
+                    <p className="font-mono text-[10px] text-plasma/40">Last code</p>
+                    <p className="mt-1 truncate font-mono text-[11px] tabular-nums text-plasma" title={round.prev_hash || undefined}>
                       {shortHex(round.prev_hash, 14, 8)}
                     </p>
-                    <p className="font-mono text-[10px] text-white/40">prev winning ticket · chained</p>
                   </div>
                 </div>
               </>
             ) : null}
 
-            {/* mine */}
             <div className="mt-auto pt-4">
-              <button
+              <IonButton
                 onClick={mine}
                 disabled={mineBusy || (!!uid && !session) || roundLoading}
-                className={`flex w-full items-center justify-center gap-2 rounded-full px-5 py-3.5 text-[14px] font-black transition ${mineBusy ? "bg-white/80 text-ink" : uid && session ? "bg-white text-ink hover:bg-sky hover:shadow-lg active:scale-[0.98]" : "bg-white/15 text-white/70 cursor-not-allowed"}`}
+                className="w-full min-h-[46px]"
               >
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-ink text-[11px] text-white">⛏</span>
                 {mineBusy ? "Dealing…" : roundLoading ? "Syncing…" : !uid ? "Create handle to mine" : !session ? "Unlock wallet to mine" : "Mine this round"}
-                <span aria-hidden>→</span>
-              </button>
-              <p className="mt-2 text-center font-mono text-[11px] text-white/50">
-                {handle ? `@${handle}` : "no handle"} · {uid && session ? "one tap" : <a href="/app/profile" className="underline">unlock on Profile</a>} · 1 $PHY at close
+              </IonButton>
+              <p className="mt-2 text-center font-mono text-[10px] text-plasma/40">
+                {handle ? `@${handle}` : "no handle"} ·{" "}
+                {uid && session ? "one tap" : <a href="/app/profile" className="underline">unlock on Profile</a>} · 1 $PHY at close
               </p>
               <div
-                className={`mt-2 rounded-xl border px-3 py-2 font-mono text-[11px] leading-relaxed ${mineKind === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : mineKind === "error" ? "border-white/20 bg-white/10 text-white" : "border-white/10 bg-white/5 text-white/60"}`}
+                className={`mt-2 border px-3 py-2 font-mono text-[10px] leading-relaxed ${
+                  mineKind === "success"
+                    ? "border-ion-primary/40 bg-ion-primary/5 text-ion-primary"
+                    : mineKind === "error"
+                      ? "border-ion-secondary/40 bg-ion-secondary/5 text-ion-secondary"
+                      : "border-wire text-plasma/50"
+                }`}
                 aria-live="polite"
               >
                 {mineMsg || "Ready — one tap enters you. Lowest ticket at close takes the coin."}
               </div>
-              <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-white/35">
+              <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-plasma/30">
                 <span>{round ? `${round.lattice_order}×${round.lattice_order} grid` : ""}</span>
-                <a href="/app/mining" className="font-bold text-white/60 hover:text-white">Open mining →</a>
+                <a href="/app/mining" className="text-plasma/50 hover:text-ion-primary">Open mining →</a>
               </div>
             </div>
-          </div>
+          </WireBox>
 
           {/* RIGHT — Chain */}
-          <div className="flex min-h-[420px] flex-col rounded-[20px] border border-sky/25 bg-white p-4 shadow-sm sm:p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-[17px] font-black tracking-tight">Chain</h2>
-              <span className="rounded-full bg-ink px-2.5 py-1 font-mono text-[10px] font-bold text-white">last 3 blocks</span>
-            </div>
-            <p className="mt-1 font-mono text-[11px] leading-relaxed text-ink/65">Each header holds <span className="font-bold text-ink/70">prev_hash</span> + <span className="font-bold text-ink/70">tx_root</span>. Empty still chained.</p>
+          <WireBox label="Chain" tag="Last 3 blocks" className="flex min-h-[420px] flex-col">
+            <p className="font-mono text-[10px] leading-relaxed text-plasma/40">
+              Each header holds prev_hash + tx_root. Empty still chained.
+            </p>
 
             {chainLoading ? (
               <div className="mt-4 space-y-3">
                 {[0, 1, 2].map((k) => (
-                  <div key={k} className="h-24 animate-pulse rounded-2xl bg-ink/5" />
+                  <div key={k} className="h-20 animate-pulse border border-wire bg-wire/30" />
                 ))}
               </div>
             ) : chainError ? (
-              <div className="mt-4 rounded-xl border border-brick/20 bg-brick/5 px-3 py-3 font-mono text-xs text-brick">
+              <div className="mt-4 border border-ion-secondary/30 bg-ion-secondary/5 px-3 py-3 font-mono text-[11px] text-ion-secondary">
                 {chainError}
-                <button onClick={loadChain} className="ml-2 font-bold underline">Retry</button>
+                <button onClick={loadChain} className="ml-2 underline">Retry</button>
               </div>
             ) : blocks.length === 0 ? (
-              <div className="mt-4 rounded-2xl border border-dashed border-sky/30 bg-paper p-6 text-center">
-                <p className="font-display text-[15px] font-bold">No blocks yet</p>
-                <p className="mt-1 font-mono text-xs text-ink/65">Mine the first round — it mints the genesis.</p>
+              <div className="mt-4 border border-dashed border-wire p-6 text-center">
+                <p className="font-display text-[15px] text-plasma">No blocks yet</p>
+                <p className="mt-1 font-mono text-[11px] text-plasma/40">Mine the first round — it mints the genesis.</p>
               </div>
             ) : (
-              <div className="mt-4 space-y-3">
+              <div className="mt-4 space-y-2">
                 {blocks.slice(0, 3).map((b) => (
                   <a
                     key={b.number}
                     href="/app/rounds"
-                    className="block rounded-2xl border border-sky/20 bg-paper p-3 hover:border-accent/30 hover:bg-white"
+                    className="block border border-wire bg-void-lattice/50 p-3 hover:border-ion-primary/40"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-display text-sm font-black">#{b.number}</span>
-                      <span className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${b.status === "closed" ? "bg-emerald-50 text-emerald-700" : "bg-sky/20 text-ink/60"}`}>
+                      <span className="font-display text-sm text-plasma">#{b.number}</span>
+                      <span className={`border px-2 py-0.5 font-mono text-[10px] ${b.status === "closed" ? "border-ion-primary/30 text-ion-primary" : "border-wire text-plasma/40"}`}>
                         {b.status === "closed" ? (b.winner ? `@${b.winner}` : "empty") : "open"}
                       </span>
                     </div>
-                    <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-[11px]">
-                      <span className="truncate">
-                        <span className="text-ink/60">txs </span>
-                        <span className="font-bold tabular-nums">{b.tx_count != null ? String(b.tx_count) : "—"}</span>
-                        <span className="ml-1 text-ink/60">· ticket</span>
+                    <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-[10px]">
+                      <span className="truncate text-plasma/40">
+                        txs <span className="tabular-nums text-plasma/80">{b.tx_count != null ? String(b.tx_count) : "—"}</span>
                       </span>
-                      <span className="truncate text-right tabular-nums font-bold" title={(b.winning_ticket as string) || undefined}>
+                      <span className="truncate text-right tabular-nums text-plasma/70" title={(b.winning_ticket as string) || undefined}>
                         {(b.winning_ticket as string) ? shortHex(b.winning_ticket as string, 6, 4) : b.winning_score !== null ? `score ${b.winning_score}` : "—"}
                       </span>
                     </div>
                     {b.prev_hash && (
-                      <p className="mt-1 truncate font-mono text-[10px] text-ink/60" title={b.prev_hash}>
+                      <p className="mt-1 truncate font-mono text-[10px] text-plasma/30" title={b.prev_hash}>
                         prev {shortHex(b.prev_hash, 6, 4)}
                       </p>
                     )}
@@ -978,80 +1009,96 @@ export default function BoardPage() {
               </div>
             )}
 
-            {/* schedule version */}
-            <div className="mt-3 rounded-2xl border border-ink/8 bg-ink/[0.02] px-3 py-3">
-              <p className="font-mono text-[10px] uppercase tracking-widest text-ink/60">Timetable version</p>
+            <div className="mt-3 border border-wire bg-void-lattice/40 px-3 py-3">
+              <p className="font-mono text-[10px] text-plasma/40">Timetable version</p>
               {schedule?.version == null ? (
-                <p className="mt-1 font-mono text-xs text-ink/60">No version yet — first winner mints v1.</p>
+                <p className="mt-1 font-mono text-[11px] text-plasma/40">No version yet — first winner mints v1.</p>
               ) : (
                 <>
-                  <p className="font-mono text-xs font-bold tabular-nums">
+                  <p className="mt-1 font-mono text-[11px] tabular-nums text-plasma/80">
                     v{schedule.version} · {schedule.lattice_order}×{schedule.lattice_order} · score {schedule.score} · by {schedule.winner || "genesis"}
                   </p>
                   {schedule.cells && schedule.cells.length > 0 && (
                     <div className="mt-2 grid grid-cols-3 gap-1">
                       {schedule.cells.slice(0, 6).map((c) => (
-                        <div key={`${c.row}-${c.col}`} className="rounded-lg border border-sky/20 bg-white px-2 py-1.5 text-center">
-                          <p className="font-mono text-[9px] text-ink/60">{c.period}</p>
-                          <p className="font-display text-[11px] font-bold leading-none">{c.hall}</p>
+                        <div key={`${c.row}-${c.col}`} className="border border-wire bg-void-lattice px-2 py-1.5 text-center">
+                          <p className="font-mono text-[9px] text-plasma/40">{c.period}</p>
+                          <p className="font-display text-[11px] leading-none text-plasma">{c.hall}</p>
                         </div>
                       ))}
                     </div>
                   )}
-                  <p className="mt-1 truncate font-mono text-[10px] text-ink/60" title={schedule.ticket}>
+                  <p className="mt-1 truncate font-mono text-[10px] text-plasma/30" title={schedule.ticket}>
                     ticket {schedule.ticket ? shortHex(schedule.ticket, 10, 6) : "—"}
                   </p>
                 </>
               )}
             </div>
 
-            <a href="/app/rounds" className="mt-3 inline-flex items-center gap-1 self-start font-mono text-[11px] font-bold text-accent hover:underline">
-              View full chain
-              <span aria-hidden>→</span>
+            <a href="/app/rounds" className="mt-4 inline-flex items-center gap-1 self-start font-mono text-[11px] text-ion-primary hover:underline">
+              View full chain <span aria-hidden>→</span>
             </a>
-          </div>
+          </WireBox>
         </section>
 
-        {/* BOTTOM — Leaderboard snippet */}
-        <section className="mt-4 rounded-[20px] border border-sky/20 bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-[17px] font-black tracking-tight">Leaderboard</h2>
-            <a href="/app/rounds" className="font-mono text-[11px] font-bold text-accent hover:underline">Full board →</a>
-          </div>
-          <p className="mt-1 font-mono text-[11px] text-ink/65">Top miners — test wallets don&apos;t rank. 1 $PHY per round, 0.5 on invite&apos;s first win.</p>
-          {leadersLoading ? (
-            <div className="mt-4 grid gap-2 sm:grid-cols-3">
-              {[0, 1, 2].map((k) => (
-                <div key={k} className="h-16 animate-pulse rounded-2xl bg-ink/5" />
-              ))}
-            </div>
-          ) : leaders.length === 0 ? (
-            <p className="mt-4 rounded-xl border border-dashed border-ink/15 bg-paper px-4 py-6 text-center font-mono text-xs text-ink/65">No winners yet — your tap could be first.</p>
-          ) : (
-            <div className="mt-4 divide-y divide-ink/8 overflow-hidden rounded-2xl border border-ink/10">
-              {leaders.map((l, i) => (
-                <div key={l.nickname} className="flex items-center justify-between gap-3 bg-white px-3 py-3 sm:px-4">
-                  <div className="flex items-center gap-3">
-                    <span className={`grid h-7 w-7 place-items-center rounded-full text-xs font-black ${i === 0 ? "bg-amber-400 text-ink" : i === 1 ? "bg-ink/10 text-ink" : i === 2 ? "bg-brick/10 text-brick" : "bg-ink/5 text-ink/60"}`}>
-                      {i + 1}
-                    </span>
-                    <span className="font-mono text-sm font-black">@{l.nickname}</span>
-                  </div>
-                  <span className="hidden font-mono text-xs text-ink/65 sm:inline">best {l.best_score}</span>
-                  <span className="font-mono text-xs">
-                    <span className="font-black">{l.wins} wins</span>
-                    <span className="ml-2 text-emerald-700">+{Number(l.earned).toFixed(2)} $PHY</span>
-                  </span>
+        {/* Leaderboard */}
+        <section className="mt-4">
+          <WireBox label="Leaderboard" tag="Top miners" className="p-0">
+            <div className="p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-3">
+                <p className="font-mono text-[10px] text-plasma/40">
+                  Top miners — test wallets don&apos;t rank. 1 $PHY per round, 0.5 on invite&apos;s first win.
+                </p>
+                <a href="/app/rounds" className="shrink-0 font-mono text-[11px] text-ion-primary hover:underline">Full board →</a>
+              </div>
+              {leadersLoading ? (
+                <div className="mt-4 grid gap-2 sm:grid-cols-3">
+                  {[0, 1, 2].map((k) => (
+                    <div key={k} className="h-14 animate-pulse border border-wire bg-wire/30" />
+                  ))}
                 </div>
-              ))}
+              ) : leaders.length === 0 ? (
+                <p className="mt-4 border border-dashed border-wire px-4 py-6 text-center font-mono text-[11px] text-plasma/40">
+                  No winners yet — your tap could be first.
+                </p>
+              ) : (
+                <div className="mt-4 divide-y divide-wire border border-wire">
+                  {leaders.map((l, i) => (
+                    <div key={l.nickname} className="flex items-center justify-between gap-3 px-3 py-2.5 sm:px-4">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`grid h-7 w-7 place-items-center border font-mono text-[11px] ${
+                            i === 0
+                              ? "border-ion-primary/60 bg-ion-primary/10 text-ion-primary"
+                              : i === 1
+                                ? "border-wire text-plasma/70"
+                                : i === 2
+                                  ? "border-ion-secondary/50 bg-ion-secondary/10 text-ion-secondary"
+                                  : "border-wire text-plasma/40"
+                          }`}
+                        >
+                          {i + 1}
+                        </span>
+                        <span className="font-mono text-[12px] text-plasma">@{l.nickname}</span>
+                      </div>
+                      <span className="hidden font-mono text-[11px] text-plasma/40 sm:inline">best {l.best_score}</span>
+                      <span className="font-mono text-[11px]">
+                        <span className="text-plasma">{l.wins} wins</span>
+                        <span className="ml-2 text-ion-primary">+{Number(l.earned).toFixed(2)} $PHY</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
+          </WireBox>
         </section>
 
-        {/* Growth Pulse — exit-metrics one-glance card (additive, below leaderboard) */}
         <GrowthPulse />
 
-        <p className="mt-6 text-center font-mono text-[11px] text-ink/35">One glance, no jargon · Post = human, Mine = lottery, Block = receipt, Chain = proof · mempool → block locks up to 12 slips</p>
+        <p className="mt-6 text-center font-mono text-[10px] tracking-[0.04em] text-plasma/30">
+          Post = human · Mine = lottery · Block = receipt · Chain = proof · mempool → block locks up to 12 slips
+        </p>
       </div>
     </div>
   );

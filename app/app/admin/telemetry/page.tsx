@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import { WireBox } from "@/components/ui-test/WireBox";
+import { DataReadout } from "@/components/ui-test/DataReadout";
 
 type TeleRound = {
   round: number;
@@ -22,7 +24,7 @@ const CACHE_KEY = "physi_telemetry_cache";
 const CACHE_AT = "physi_telemetry_at";
 
 function Spark({ vals, color }: { vals: number[]; color: string }) {
-  if (vals.length < 2) return <span className="font-mono text-[11px] text-white/30">—</span>;
+  if (vals.length < 2) return <span className="font-mono text-[11px] text-plasma/30">—</span>;
   const w = 84, h = 22, pad = 2;
   const min = Math.min(...vals), max = Math.max(...vals);
   const range = max - min || 1;
@@ -46,13 +48,20 @@ function Spark({ vals, color }: { vals: number[]; color: string }) {
 function Pill({ label, active, subtle }: { label: string; active: boolean; subtle?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] font-black tracking-wide ${active ? "border-transparent text-white shadow" : "border-white/12 bg-white/[0.04] text-white/55"}`}
-      style={active ? { background: label === "SATURATED" ? "#dc2626" : label === "BAR_MAX" ? "#d97706" : "#7c3aed" } : undefined}
+      className={`inline-flex items-center gap-1.5 border px-3 py-1.5 font-mono text-[10px] tracking-[0.06em] ${
+        active
+          ? label === "SATURATED"
+            ? "border-ion-secondary bg-ion-secondary/15 text-ion-secondary"
+            : label === "BAR_MAX"
+              ? "border-amber-400/70 bg-amber-400/10 text-amber-300"
+              : "border-ion-primary bg-ion-primary/10 text-ion-primary"
+          : "border-wire bg-void-lattice/60 text-plasma/45"
+      }`}
       title={subtle || label}
     >
-      <span className={`h-2 w-2 rounded-full ${active ? "bg-white" : "bg-white/30"}`} />
+      <span className={`h-1.5 w-1.5 rounded-full ${active ? "bg-current animate-pulse" : "bg-plasma/25"}`} />
       {label}
-      <span className={`ml-1 font-normal ${active ? "text-white/90" : "text-white/35"}`}>{active ? "ON" : "off"}</span>
+      <span className={`ml-1 ${active ? "opacity-70" : "opacity-50"}`}>{active ? "on" : "off"}</span>
     </span>
   );
 }
@@ -68,7 +77,6 @@ export default function TelemetryPage() {
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      // try cache first for instant paint
       try {
         const c = localStorage.getItem(CACHE_KEY);
         const t = localStorage.getItem(CACHE_AT);
@@ -81,7 +89,6 @@ export default function TelemetryPage() {
           }
         }
       } catch {}
-      // then network
       try {
         const r = await fetch("/api/telemetry?limit=20", { cache: "no-store" });
         const j = await r.json();
@@ -100,7 +107,6 @@ export default function TelemetryPage() {
         }
       } catch (e) {
         if (!cancelled) {
-          // fallback to cache already painted; mark offline
           const hasCache = (() => { try { return !!localStorage.getItem(CACHE_KEY); } catch { return false; } })();
           setOffline(true);
           setErr(hasCache ? "" : (e instanceof Error ? e.message : "offline"));
@@ -122,13 +128,15 @@ export default function TelemetryPage() {
   const scoreVals = [...rounds].sort((a, b) => a.round - b.round).map((r) => r.winning_score ?? 0);
 
   return (
-    <div className="mx-auto max-w-[1120px] px-4 py-8 pb-24">
+    <div className="mx-auto max-w-[1120px] px-4 py-6 pb-24">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-white/45">admin · exit metrics</p>
-          <h1 className="font-display mt-1 text-[28px] font-black tracking-tight">Telemetry <span className="font-normal text-white/35">· 20 rounds</span></h1>
-          <p className="mt-2 max-w-[560px] text-[13px] leading-relaxed text-white/55">
-            Structural traffic · tickets grind but slips stall before regulation. One glance, no 50-page table.
+          <p className="kicker text-ion-primary">Admin · exit metrics</p>
+          <h1 className="mt-1 font-display text-3xl leading-none tracking-tight text-plasma sm:text-4xl">
+            Telemetry <span className="text-plasma/35">· 20 rounds</span>
+          </h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-plasma/55">
+            Structural traffic — tickets grind but slips stall before regulation. One glance, no 50-page table.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -138,92 +146,99 @@ export default function TelemetryPage() {
         </div>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-3 font-mono text-[11px] text-white/40">
-        <span className={offline ? "text-amber-300" : "text-emerald-300"}>{offline ? "● offline — cached" : "● live"}</span>
-        <span>{at ? new Date(at).toLocaleTimeString() : ""}</span>
-        <button onClick={() => location.reload()} className="rounded-full border border-white/10 bg-white/5 px-3 py-1 font-bold text-white/70 hover:bg-white/10">Refresh</button>
-        <a href="/app/admin" className="text-white/50 underline">admin log →</a>
+      <div className="mt-3 flex flex-wrap items-center gap-3 font-mono text-[11px] text-plasma/45">
+        <span className={`inline-flex items-center gap-1.5 ${offline ? "text-amber-300" : "text-ion-primary"}`}>
+          <span className={`h-1.5 w-1.5 rounded-full ${offline ? "bg-amber-300" : "bg-ion-primary animate-pulse"}`} />
+          {offline ? "offline — cached" : "live"}
+        </span>
+        <span className="tabular-nums">{at ? new Date(at).toLocaleTimeString() : ""}</span>
+        <button onClick={() => location.reload()} className="border border-wire px-2.5 py-1 text-plasma/65 transition-colors hover:border-ion-primary hover:text-ion-primary">
+          Refresh
+        </button>
+        <a href="/app/admin" className="text-ion-primary underline underline-offset-2">admin log →</a>
       </div>
 
-      {/* sparklines strip */}
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-          <p className="font-mono text-[10px] uppercase tracking-widest text-white/40">tx_count · slips per block</p>
-          <div className="mt-2 flex items-center justify-between">
-            <Spark vals={txVals} color="#a8f5ce" />
-            <span className="font-mono text-xs font-bold text-white">{txVals.reduce((a, b) => a + b, 0)} total</span>
+      {/* sparkline strip */}
+      <div className="mt-6 grid grid-cols-1 gap-px bg-wire sm:grid-cols-3">
+        <div className="bg-void-lattice/80 p-4">
+          <p className="font-mono text-[10px] tracking-[0.06em] text-plasma/40">tx_count · slips per block</p>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <Spark vals={txVals} color="#00F0FF" />
+            <span className="font-mono text-xs font-bold tabular-nums text-plasma">{txVals.reduce((a, b) => a + b, 0)} total</span>
           </div>
-          <p className="mt-1 font-mono text-[11px] text-white/35">0 = empty block</p>
+          <p className="mt-1 font-mono text-[10px] text-plasma/30">0 = empty block</p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-          <p className="font-mono text-[10px] uppercase tracking-widest text-white/40">subs · tickets per round</p>
-          <div className="mt-2 flex items-center justify-between">
-            <Spark vals={subsVals} color="#80e8dc" />
-            <span className="font-mono text-xs font-bold text-white">{subsVals.reduce((a, b) => a + b, 0)} grinds</span>
+        <div className="bg-void-lattice/80 p-4">
+          <p className="font-mono text-[10px] tracking-[0.06em] text-plasma/40">subs · tickets per round</p>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <Spark vals={subsVals} color="#7000FF" />
+            <span className="font-mono text-xs font-bold tabular-nums text-plasma">{subsVals.reduce((a, b) => a + b, 0)} grinds</span>
           </div>
-          <p className="mt-1 font-mono text-[11px] text-white/35">tickets grind but no slips = saturated</p>
+          <p className="mt-1 font-mono text-[10px] text-plasma/30">tickets grind but no slips = saturated</p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-          <p className="font-mono text-[10px] uppercase tracking-widest text-white/40">winning_score · lattice health</p>
-          <div className="mt-2 flex items-center justify-between">
-            <Spark vals={scoreVals} color="#f59e0b" />
-            <span className="font-mono text-xs font-bold text-white">{scoreVals.length ? `min ${Math.min(...scoreVals)}` : "—"}</span>
+        <div className="bg-void-lattice/80 p-4">
+          <p className="font-mono text-[10px] tracking-[0.06em] text-plasma/40">winning_score · lattice health</p>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <Spark vals={scoreVals} color="#FFC857" />
+            <span className="font-mono text-xs font-bold tabular-nums text-plasma">{scoreVals.length ? `min ${Math.min(...scoreVals)}` : "—"}</span>
           </div>
-          <p className="mt-1 font-mono text-[11px] text-white/35">flatline = no puzzle progress</p>
+          <p className="mt-1 font-mono text-[10px] text-plasma/30">flatline = no puzzle progress</p>
         </div>
       </div>
 
       {/* flag detail banner */}
       {(flags.SATURATED || flags.BAR_MAX || flags.LATTICE_STALL) && (
-        <div className="mt-4 rounded-2xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 font-mono text-xs leading-relaxed text-amber-100">
-          {flags.SATURATED && <span className="mr-3">⚠ SATURATED{flags.detail.saturatedWindow ? ` @ ${flags.detail.saturatedWindow.join("→")}` : ""} — tickets flow, slips don’t.</span>}
-          {flags.BAR_MAX && <span className="mr-3">⚠ BAR_MAX{flags.detail.barMaxRounds?.length ? ` @ #${flags.detail.barMaxRounds.slice(0, 3).join(",#")}` : ""} — bar at cap, eligibility maxed.</span>}
-          {flags.LATTICE_STALL && <span>⚠ LATTICE_STALL{flags.detail.stallReason ? ` — ${flags.detail.stallReason}` : ""}</span>}
+        <div className="mt-3 border border-amber-400/30 bg-amber-400/5 px-4 py-3 font-mono text-[11px] leading-relaxed text-amber-200">
+          {flags.SATURATED && <span className="mr-3">SATURATED{flags.detail.saturatedWindow ? ` @ ${flags.detail.saturatedWindow.join("→")}` : ""} — tickets flow, slips don&apos;t.</span>}
+          {flags.BAR_MAX && <span className="mr-3">BAR_MAX{flags.detail.barMaxRounds?.length ? ` @ #${flags.detail.barMaxRounds.slice(0, 3).join(",#")}` : ""} — bar at cap, eligibility maxed.</span>}
+          {flags.LATTICE_STALL && <span>LATTICE_STALL{flags.detail.stallReason ? ` — ${flags.detail.stallReason}` : ""}</span>}
         </div>
       )}
 
       {/* compact table */}
-      <div className="mt-4 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03]">
-        <table className="w-full font-mono text-[11px]">
-          <thead>
-            <tr className="text-left text-white/35">
-              <th className="p-2 pl-3">round</th>
-              <th className="p-2">tx</th>
-              <th className="p-2">subs</th>
-              <th className="p-2">bar</th>
-              <th className="p-2">order</th>
-              <th className="p-2">score</th>
-              <th className="p-2">ticket</th>
-              <th className="p-2">prev_hash</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading && rounds.length === 0 ? (
-              <tr><td colSpan={8} className="p-8 text-center text-white/40">Syncing…</td></tr>
-            ) : rounds.length === 0 ? (
-              <tr><td colSpan={8} className="p-8 text-center text-white/40">{err || "No rounds yet — genesis pending."}</td></tr>
-            ) : rounds.map((r) => (
-              <tr key={r.round} className="border-t border-white/5 text-white/75">
-                <td className="p-2 pl-3 font-black text-white">#{r.round}</td>
-                <td className={`p-2 ${r.tx_count === 0 ? "text-amber-300" : "text-white"}`}>{r.tx_count}</td>
-                <td className={`p-2 ${r.subs > 0 && r.tx_count === 0 ? "text-red-300 font-bold" : ""}`}>{r.subs}</td>
-                <td className="p-2">{r.bar}<span className="text-white/30">/{r.barCap}</span>{r.bar >= r.barCap && <span className="ml-1 rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-black text-amber-200">cap</span>}</td>
-                <td className="p-2">{r.lattice_order}</td>
-                <td className="p-2">{r.winning_score ?? "—"}</td>
-                <td className="p-2" title={r.winning_ticket || ""}>{r.ticket_prefix ? `0x${r.ticket_prefix}…` : "—"}</td>
-                <td className="p-2">
-                  {r.prev_hash ? (
-                    <a href={`/api/rounds?round=${r.round}`} className="underline decoration-white/20 hover:text-white" title={r.prev_hash}>
-                      {r.prev_hash === "GENESIS" ? "GENESIS" : `${r.prev_hash.slice(0, 6)}…${r.prev_hash.slice(-4)}`}
-                    </a>
-                  ) : "—"}
-                </td>
+      <WireBox label="Rounds" tag="Compact table" className="mt-4 p-0">
+        <div className="overflow-x-auto">
+          <table className="w-full font-mono text-[11px]">
+            <thead>
+              <tr className="border-b border-wire text-left text-plasma/35">
+                <th className="p-2.5 pl-4 font-normal">round</th>
+                <th className="p-2.5 font-normal">tx</th>
+                <th className="p-2.5 font-normal">subs</th>
+                <th className="p-2.5 font-normal">bar</th>
+                <th className="p-2.5 font-normal">order</th>
+                <th className="p-2.5 font-normal">score</th>
+                <th className="p-2.5 font-normal">ticket</th>
+                <th className="p-2.5 pr-4 font-normal">prev_hash</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="mt-3 font-mono text-[10px] text-white/30">offline-first · cached to localStorage — {offline ? "showing cached" : "live"} · &lt;5KB UI · prev_hash links to round.</p>
+            </thead>
+            <tbody>
+              {loading && rounds.length === 0 ? (
+                <tr><td colSpan={8} className="p-8 text-center text-plasma/40">Syncing…</td></tr>
+              ) : rounds.length === 0 ? (
+                <tr><td colSpan={8} className="p-8 text-center text-plasma/40">{err || "No rounds yet — genesis pending."}</td></tr>
+              ) : rounds.map((r) => (
+                <tr key={r.round} className="border-t border-wire/60 text-plasma/70">
+                  <td className="p-2.5 pl-4 font-bold tabular-nums text-plasma">#{r.round}</td>
+                  <td className={`p-2.5 tabular-nums ${r.tx_count === 0 ? "text-amber-300" : "text-ion-primary"}`}>{r.tx_count}</td>
+                  <td className={`p-2.5 tabular-nums ${r.subs > 0 && r.tx_count === 0 ? "font-bold text-ion-secondary" : ""}`}>{r.subs}</td>
+                  <td className="p-2.5 tabular-nums">{r.bar}<span className="text-plasma/30">/{r.barCap}</span>{r.bar >= r.barCap && <span className="ml-1 border border-amber-400/40 px-1 py-0.5 text-[9px] text-amber-300">cap</span>}</td>
+                  <td className="p-2.5 tabular-nums">{r.lattice_order}</td>
+                  <td className="p-2.5 tabular-nums">{r.winning_score ?? "—"}</td>
+                  <td className="p-2.5" title={r.winning_ticket || ""}>{r.ticket_prefix ? `0x${r.ticket_prefix}…` : "—"}</td>
+                  <td className="p-2.5 pr-4">
+                    {r.prev_hash ? (
+                      <a href={`/api/rounds?round=${r.round}`} className="text-plasma/60 underline decoration-wire hover:text-ion-primary" title={r.prev_hash}>
+                        {r.prev_hash === "GENESIS" ? "GENESIS" : `${r.prev_hash.slice(0, 6)}…${r.prev_hash.slice(-4)}`}
+                      </a>
+                    ) : "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </WireBox>
+      <p className="mt-3 font-mono text-[10px] text-plasma/30">offline-first · cached to localStorage — {offline ? "showing cached" : "live"} · prev_hash links to round.</p>
     </div>
   );
 }

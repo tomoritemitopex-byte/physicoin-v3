@@ -3,73 +3,83 @@
 @tailwind utilities;
 
 /* ============================================================
-   PHYSI — dark shell
-   Page #05070a · surfaces #0b1118 / #101923 · border #2b4050
-   text #edf7f6 · muted #a9bbc4 · cyan #55d6ff · lime #b8f345
-   amber #ffc857 · red #ff6b57 · focus cyan #55d6ff
+   PHYSI — ION-LOGIC DESIGN SYSTEM (V3)
+   Concept: High-Precision Aerospace / Quantum Engineering
+   Aesthetic: The Structured Void, Ion-Shuttle Motion, 
+   Machined Geometry, and Plasma Readouts.
    ============================================================ */
 
 :root {
-  /* legacy aliases preserved — untouched secondary routes resolve through tailwind */
-  --paper: #f2ecdf;
-  --paper-2: #e7ddc9;
-  --white: #fffdf7;
-  --ink: #0b0b0b;
-  --ink-2: #1a1a1a;
-  --muted: #5f5a50;
-  --line: #0b0b0b;
-  --lime: #c6f135;
-  --coral: #ff5a3c;
-  --blue: #2d6bff;
-  --yellow: #ffd23f;
-  --green: #1f9d55;
-  --danger: #ff5a3c;
-  --shadow: 5px 5px 0 var(--ink);
-  --shadow-sm: 3px 3px 0 var(--ink);
-  --radius: 8px;
-
-  /* PHYSI dark semantic tokens (distinct names — not remapping aliases) */
-  --physi-bg: #05070a;
+  /* --- ION-LOGIC CORE VARIABLES --- */
+  --void-bg: #020408;
+  --void-lattice: #0D1117;
+  
+  --ion-primary: #00F0FF;   /* Electric Cobalt */
+  --ion-secondary: #7000FF; /* Ultraviolet */
+  --ion-plasma: #E6EDF3;    /* High-luminance readout */
+  
+  --wire-dim: #1B2635;      /* Structural connectivity */
+  
+  /* --- LEGACY COMPATIBILITY LAYER --- 
+     Kept to ensure existing components don't break during transition.
+     These map old semantic names to the new Ion-Logic tokens.
+  */
+  --physi-bg: var(--void-bg);
   --physi-surface: #0b1118;
   --physi-surface-2: #101923;
   --physi-elevated: #172330;
-  --physi-border: #2b4050;
-  --physi-text: #edf7f6;
+  --physi-border: var(--wire-dim);
+  --physi-text: var(--ion-plasma);
   --physi-muted: #a9bbc4;
-  --physi-cyan: #55d6ff;
+  --physi-cyan: var(--ion-primary);
   --physi-lime: #b8f345;
   --physi-amber: #ffc857;
   --physi-red: #ff6b57;
-  --physi-focus: #55d6ff;
+  --physi-focus: var(--ion-primary);
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+
+html { 
+  scroll-behavior: smooth; 
+  -webkit-font-smoothing: antialiased; 
+  background-color: var(--void-bg);
+}
+
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--physi-bg);
+  background-color: var(--void-bg);
   color: var(--physi-text);
   font-family: var(--font-ui), system-ui, sans-serif;
   line-height: 1.55;
+  overflow-x: hidden;
 }
-::selection { background: var(--physi-lime); color: var(--physi-bg); }
-a { color: inherit; text-decoration: none; }
-button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
-:focus-visible { outline: 3px solid var(--physi-focus); outline-offset: 3px; }
-img, svg { max-width: 100%; }
 
-/* ---------- Typography ---------- */
-.font-display,
-h1, h2, h3, .display {
-  font-family: var(--font-display), "Arial Black", system-ui, sans-serif;
+/* ---------- THE VOID: LATTICE GRID ---------- */
+/* A microscopic, high-precision grid representing the vacuum lattice */
+.lattice-bg {
+  background-image: 
+    linear-gradient(to right, rgba(27, 38, 53, 0.3) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(27, 38, 53, 0.3) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* ---------- TYPOGRAPHY ---------- */
+.font-display, h1, h2, h3, .display {
+  font-family: var(--font-display), "Archivo Black", system-ui, sans-serif;
   font-weight: 400;
   letter-spacing: -0.035em;
   line-height: 0.98;
   color: var(--physi-text);
 }
-.font-mono, code, kbd, pre { font-family: var(--font-mono), ui-monospace, monospace; }
+
+.font-mono, code, kbd, pre { 
+  font-family: var(--font-mono), ui-monospace, monospace; 
+}
+
 .tnum { font-variant-numeric: tabular-nums; }
+
 .kicker {
   font-family: var(--font-mono), monospace;
   font-size: 11px;
@@ -79,242 +89,421 @@ h1, h2, h3, .display {
   color: var(--physi-muted);
 }
 
-/* ---------- Surfaces ---------- */
+/* ---------- IONIC MOTION & ANIMATIONS ---------- */
+
+/* 1. Shuttle Motion: High-velocity linear entry/exit */
+@keyframes shuttle-in {
+  from { transform: translateX(-10px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* 2. Ion Flicker: Rapid, high-frequency sensor readout effect */
+@keyframes ion-flicker {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+  52% { opacity: 1; }
+  54% { opacity: 0.8; }
+  56% { opacity: 1; }
+}
+
+/* 3. Discharge Pulse: Radial light expansion on interaction */
+@keyframes discharge-pulse {
+  0% { transform: scale(1); opacity: 0.5; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+.animate-shuttle { animation: shuttle-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-flicker { animation: ion-flicker 0.15s step-end infinite; }
+.animate-discharge { animation: discharge-pulse 0.4s ease-out forwards; }
+
+/* ---------- COMPONENTS (ION-LOGIC) ---------- */
+
+/* WireBox: Machined container with 1px borders */
+.wire-box {
+  background: rgba(13, 17, 23, 0.8);
+  border: 1px solid var(--wire-dim);
+  position: relative;
+  backdrop-filter: blur(8px);
+}
+
+/* IonButton: Kinetic interaction component */
+.ion-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 1.2rem;
+  background: var(--void-lattice);
+  border: 1px solid var(--ion-primary);
+  color: var(--ion-primary);
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ion-btn:hover {
+  background: var(--ion-primary);
+  color: var(--void-bg);
+  box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+}
+
+.ion-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.ion-btn--secondary {
+  border-color: var(--ion-secondary);
+  color: var(--ion-secondary);
+}
+
+.ion-btn--secondary:hover {
+  background: var(--ion-secondary);
+  color: var(--void-bg);
+  box-shadow: 0 0 15px rgba(112, 0, 255, 0.4);
+}
+
+.ion-btn:active::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  background: var(--ion-primary);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  animation: discharge-pulse 0.4s ease-out forwards;
+}
+
+/* ---------- LEGACY COMPATIBILITY LAYER ---------- */
+/* The whole product shares one skin: every legacy class now renders as
+   Ion-Logic geometry (1px wire, zero radius, void surfaces, ion accents). */
+
+.brutal-card,
 .slip,
-.brutal-card {
-  background: var(--physi-surface) !important;
-  color: var(--physi-text) !important;
-  border: 3px solid var(--physi-border) !important;
-  border-radius: var(--radius) !important;
-  box-shadow: var(--shadow-sm) !important;
-  backdrop-filter: none !important;
-}
-.slip .font-display, .brutal-card .font-display { color: var(--physi-text); }
-.slip:hover, .brutal-card:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.55) !important; }
-
-.brutal-card--lime { background: var(--lime) !important; color: var(--ink) !important; }
-.brutal-card--lime .font-display { color: var(--ink); }
-.brutal-card--coral { background: var(--coral) !important; color: var(--ink) !important; }
-.brutal-card--ink { background: var(--ink) !important; color: var(--white) !important; }
-.brutal-card--ink .font-display { color: var(--white); }
-
-/* dark "console" zone for chain / live data */
 .console {
-  background: var(--physi-surface-2);
-  color: var(--physi-text);
-  border: 3px solid var(--physi-border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
+  background: rgba(13, 17, 23, 0.8) !important;
+  border: 1px solid var(--wire-dim) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--ion-plasma) !important;
+  backdrop-filter: blur(8px);
 }
-.console .font-display { color: var(--physi-text); }
-.console .kicker, .console .text-white\/50, .console .text-white\/40 { color: var(--physi-muted); }
 
-/* ---------- Buttons ---------- */
+.brutal-card:hover,
+.slip:hover {
+  border-color: rgba(0, 240, 255, 0.35) !important;
+}
+
+.brutal-card--lime {
+  background: rgba(0, 240, 255, 0.06) !important;
+  border-color: rgba(0, 240, 255, 0.4) !important;
+}
+
+.brutal-card--coral {
+  background: rgba(112, 0, 255, 0.08) !important;
+  border-color: rgba(112, 0, 255, 0.4) !important;
+}
+
+.brutal-card--ink {
+  background: rgba(2, 4, 8, 0.9) !important;
+  border-color: var(--wire-dim) !important;
+}
+
 .brutal-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   min-height: 44px;
-  padding: 0.7rem 1.1rem;
-  border: 3px solid var(--physi-border);
-  border-radius: var(--radius);
-  background: var(--physi-lime);
-  color: var(--physi-bg);
+  padding: 0.6rem 1.1rem;
+  background: var(--void-lattice);
+  border: 1px solid var(--ion-primary);
+  border-radius: 0;
+  color: var(--ion-primary);
   font-family: var(--font-mono), monospace;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45);
+  box-shadow: none;
   cursor: pointer;
-  transition: transform 120ms ease, box-shadow 120ms ease;
+  transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
 }
-.brutal-btn:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.6); }
-.brutal-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.45); }
-.brutal-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45); }
-.brutal-btn--coral { background: var(--coral); color: var(--ink); }
-.brutal-btn--ink { background: var(--ink); color: var(--white); }
-.brutal-btn--white { background: var(--white); color: var(--ink); }
-.brutal-btn--blue { background: var(--blue); color: var(--white); }
 
-/* ---------- Tags / stickers ---------- */
+.brutal-btn:hover {
+  background: var(--ion-primary);
+  color: var(--void-bg);
+  box-shadow: 0 0 15px rgba(0, 240, 255, 0.35);
+  transform: none;
+}
+
+.brutal-btn:active {
+  transform: scale(0.985);
+}
+
+.brutal-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.brutal-btn--white,
+.brutal-btn--ink,
+.brutal-btn--coral,
+.brutal-btn--blue {
+  background: var(--void-lattice);
+  border-color: var(--ion-secondary);
+  color: var(--ion-secondary);
+}
+
+.brutal-btn--white:hover,
+.brutal-btn--ink:hover,
+.brutal-btn--coral:hover,
+.brutal-btn--blue:hover {
+  background: var(--ion-secondary);
+  color: var(--void-bg);
+  box-shadow: 0 0 15px rgba(112, 0, 255, 0.35);
+}
+
 .brutal-tag {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.28rem 0.55rem;
-  border: 2px solid var(--physi-border);
-  border-radius: 999px;
-  background: var(--physi-surface);
-  color: var(--physi-text);
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--wire-dim);
+  border-radius: 0;
+  background: rgba(13, 17, 23, 0.8);
+  color: var(--ion-plasma);
   font-family: var(--font-mono), monospace;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
 }
-.brutal-tag--lime { background: var(--physi-lime); color: var(--physi-bg); }
-.brutal-tag--coral { background: var(--coral); color: var(--ink); }
-.brutal-tag--ink { background: var(--ink); color: var(--white); }
+
+.brutal-tag--lime {
+  background: rgba(0, 240, 255, 0.08);
+  border-color: rgba(0, 240, 255, 0.4);
+  color: var(--ion-primary);
+}
+
+.brutal-tag--coral {
+  background: rgba(112, 0, 255, 0.1);
+  border-color: rgba(112, 0, 255, 0.45);
+  color: var(--ion-secondary);
+}
+
+.brutal-tag--ink {
+  background: var(--void-lattice);
+  color: var(--ion-plasma);
+}
+
 .brutal-sticker {
   display: inline-block;
-  padding: 0.4rem 0.7rem;
-  border: 3px solid var(--physi-border);
-  background: var(--physi-amber);
-  box-shadow: var(--shadow-sm);
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--wire-dim);
+  background: rgba(112, 0, 255, 0.12);
+  color: var(--ion-secondary);
+  box-shadow: none;
   font-family: var(--font-mono), monospace;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  transform: rotate(-2deg);
+  transform: none;
 }
 
-/* ---------- Forms ---------- */
+/* Inputs */
 .brutal-input,
+.ion-input,
 input:not([type="checkbox"]):not([type="radio"]),
-textarea, select {
-  border: 3px solid var(--physi-border);
-  border-radius: var(--radius);
-  background: var(--physi-surface);
-  color: var(--physi-text);
-  padding: 0.7rem 0.85rem;
-  font-family: var(--font-ui), system-ui, sans-serif;
-}
-.brutal-input:focus, input:focus, textarea:focus, select:focus {
-  outline: 3px solid var(--physi-focus);
-  outline-offset: 2px;
-  border-color: var(--physi-cyan);
-  box-shadow: 0 0 0 3px rgba(85, 214, 255, 0.2);
+textarea,
+select {
+  border: 1px solid var(--wire-dim);
+  border-radius: 0;
+  background: rgba(13, 17, 23, 0.85);
+  color: var(--ion-plasma);
+  padding: 0.65rem 0.8rem;
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
-/* ---------- Decorative ---------- */
+.brutal-input:focus,
+.ion-input:focus,
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--ion-primary);
+  outline: none;
+  box-shadow: 0 0 0 1px rgba(0, 240, 255, 0.25), 0 0 14px rgba(0, 240, 255, 0.12);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: rgba(230, 237, 243, 0.3);
+  text-transform: none;
+}
+
+/* Decorative */
 .brutal-grid_bg {
   background-image:
-    linear-gradient(to right, rgba(85, 214, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(85, 214, 255, 0.06) 1px, transparent 1px);
-  background-size: 40px 40px;
+    linear-gradient(to right, rgba(27, 38, 53, 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(27, 38, 53, 0.35) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
+
 .brutal-halftone {
-  background-image: radial-gradient(rgba(85, 214, 255, 0.10) 1.4px, transparent 1.4px);
-  background-size: 12px 12px;
+  background-image: radial-gradient(rgba(0, 240, 255, 0.08) 1px, transparent 1px);
+  background-size: 14px 14px;
 }
+
 .brutal-marquee {
   overflow: hidden;
-  border-top: 3px solid var(--physi-border);
-  border-bottom: 3px solid var(--physi-border);
-  background: var(--physi-surface);
+  border-top: 1px solid var(--wire-dim);
+  border-bottom: 1px solid var(--wire-dim);
+  background: rgba(13, 17, 23, 0.6);
 }
+
 .brutal-marquee__track {
   display: inline-flex;
   gap: 2.5rem;
-  padding: 0.55rem 0;
+  padding: 0.5rem 0;
   white-space: nowrap;
-  animation: brutal-marquee 26s linear infinite;
+  animation: brutal-marquee 34s linear infinite;
   font-family: var(--font-mono), monospace;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--physi-muted);
+  color: rgba(230, 237, 243, 0.4);
 }
-@keyframes brutal-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.brutal-rule { border-color: var(--physi-border); }
 
-/* ============================================================
-   PHYSI cinematic road animations
-   All gated by prefers-reduced-motion (SMIL replaced by CSS).
-   ============================================================ */
+@keyframes brutal-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
 
-/* legacy road art */
-.road-svg { width: 100%; height: 100%; }
+.brutal-rule {
+  border-color: var(--wire-dim);
+}
+
+/* Legacy dark-shell compat utilities */
+.bg-white {
+  background-color: var(--void-lattice) !important;
+}
+
+.bg-ink {
+  background-color: var(--void-lattice) !important;
+}
+
+.hover\:bg-white:hover {
+  background-color: var(--void-lattice) !important;
+}
+
+.bg-lime,
+.bg-forest,
+.bg-yellow,
+.bg-accent,
+.bg-coral {
+  color: var(--void-bg) !important;
+}
+
+.bg-emerald-400 {
+  background-color: var(--ion-primary) !important;
+  color: var(--void-bg) !important;
+}
+
+.bg-emerald-50 {
+  background-color: rgba(0, 240, 255, 0.08) !important;
+}
+
+.text-emerald-700,
+.text-emerald-800 {
+  color: var(--ion-primary) !important;
+}
+
+.border-emerald-200 {
+  border-color: rgba(0, 240, 255, 0.4) !important;
+}
+
+/* Zero-radius everything that was pill/rounded: machined, not molded */
+.rounded,
+.rounded-lg,
+.rounded-xl,
+.rounded-2xl,
+.rounded-3xl,
+.rounded-\[20px\] {
+  border-radius: 0 !important;
+}
+
+/* Keep true circles circular (status dots, avatars, progress rings) */
+.rounded-full {
+  border-radius: 9999px !important;
+}
+
+/* Calm the all-caps shouting on legacy surfaces */
+.kicker {
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  font-size: 10px;
+  color: rgba(230, 237, 243, 0.4);
+  text-transform: none;
+}
+
+/* Road map frame */
+.road-frame {
+  border: 1px solid var(--wire-dim);
+  background: #04070c;
+  box-shadow: 0 0 40px rgba(0, 240, 255, 0.05) inset;
+}
+
+/* Keep legacy road/cinematic animation names alive */
 .road-draw { stroke-dasharray: 6 10; animation: road-dash 30s linear infinite; }
 @keyframes road-dash { to { stroke-dashoffset: -320; } }
-.clock-tower { transform: translate(-50%, -50%); text-align: center; }
-.tower-icon { font-size: 34px; filter: drop-shadow(2px 2px 0 rgba(11,11,11,.25)); }
-.tower-label { display: block; margin-top: 2px; font-family: var(--font-mono), monospace; font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-
-/* status + motion */
-.mine-bounce { animation: mine-bounce 620ms cubic-bezier(.3,1.6,.5,1); }
-@keyframes mine-bounce { 0% { transform: scale(1); } 30% { transform: scale(1.02) rotate(-.4deg); } 60% { transform: scale(.99) rotate(.3deg); } 100% { transform: scale(1); } }
-
-/* the seal moment: one decisive pop, then stillness */
+.mine-bounce { animation: mine-bounce 560ms cubic-bezier(.2, .8, .2, 1); }
+@keyframes mine-bounce { 0% { transform: scale(1); } 25% { transform: scale(1.015); } 50% { transform: scale(0.99); } 100% { transform: scale(1); } }
 .seal-pop { animation: seal-pop 520ms cubic-bezier(.2, 1.4, .4, 1) both; }
-@keyframes seal-pop {
-  0% { transform: scale(.92); box-shadow: 0 0 0 var(--ink); }
-  55% { transform: scale(1.025); box-shadow: 12px 12px 0 var(--ink); }
-  100% { transform: scale(1); }
-}
-
-/* RoadStatic: building pending beacon */
+@keyframes seal-pop { 0% { transform: scale(.97); } 60% { transform: scale(1.01); } 100% { transform: scale(1); } }
 .rs-beacon { animation: rs-beacon 2.2s ease-in-out infinite; }
-@keyframes rs-beacon {
-  0%, 100% { opacity: 0.55; transform: scale(1); }
-  50% { opacity: 0.95; transform: scale(1.12); }
-}
-
-/* RoadStatic: road shimmer (replaces SMIL <animate>) */
+@keyframes rs-beacon { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.95; } }
 .rs-shimmer { animation: rs-shimmer 4s ease-in-out infinite; }
-@keyframes rs-shimmer {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 0.85; }
-}
-
-/* RoadStatic: lamp flicker (subtle, night periods) */
+@keyframes rs-shimmer { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.85; } }
 .rs-lamp { animation: rs-lamp 5s ease-in-out infinite alternate; }
-@keyframes rs-lamp {
-  from { opacity: 0.7; }
-  to { opacity: 1; }
-}
-
-/* RoadClient: optional camera travel along the road path */
+@keyframes rs-lamp { from { opacity: 0.7; } to { opacity: 1; } }
 .rs-camera-travel { animation: rs-camera-travel 20s linear infinite; }
-@keyframes rs-camera-travel {
-  from { transform: translateY(0); }
-  to { transform: translateY(-400); }
-}
+@keyframes rs-camera-travel { from { transform: translateY(0); } to { transform: translateY(-400px); } }
+.rs-arrive { animation: rs-arrive 1.2s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes rs-arrive { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 
-/* RoadClient: arrival sequence (first visit only) */
-.rs-arrive { animation: rs-arrive 1.2s cubic-bezier(.22,1,.36,1) both; }
-@keyframes rs-arrive {
-  from { opacity: 0; transform: translateY(18px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* ============================================================
-   Reduced motion: disable all CSS animations + smooth scroll.
-   SMIL removed entirely from RoadStatic (see RoadStatic.tsx).
-   ============================================================ */
+/* Reduced Motion Support */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
-    animation-duration: .01ms !important;
+    animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
+    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .brutal-marquee__track { animation: none; }
   .rs-beacon, .rs-shimmer, .rs-lamp, .rs-camera-travel, .rs-arrive,
   .mine-bounce, .seal-pop, .road-draw { animation: none !important; }
 }
 
-/* hide accidental legacy dark page chrome */
-.undefined { display: none; }
+/* ---------- HUD: SYSTEM TELEMETRY ANIMATIONS ---------- */
 
-/* ============================================================
-   Dark-shell compat — exact legacy fill/text utilities from the
-   light theme that predate the alias remap in tailwind.config.
-   Fills resolve to PHYSI dark tokens so old markup renders
-   coherently on the dark shell. Translucent variants
-   (bg-white/10, text-white/60, …) and hover: variants are
-   intentionally untouched.
-   ============================================================ */
-.bg-white { background-color: var(--physi-elevated) !important; }
-.bg-ink { background-color: var(--physi-elevated) !important; }
-.hover\:bg-white:hover { background-color: var(--physi-elevated) !important; }
-.bg-lime, .bg-forest, .bg-yellow, .bg-accent, .bg-coral { color: var(--physi-bg) !important; }
-.bg-emerald-400 { background-color: var(--physi-lime) !important; color: var(--physi-bg) !important; }
-.bg-emerald-50 { background-color: rgba(184, 243, 69, 0.14) !important; }
-.text-emerald-700, .text-emerald-800 { color: var(--physi-lime) !important; }
-.border-emerald-200 { border-color: rgba(184, 243, 69, 0.4) !important; }
+@keyframes telemetry-pulse {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+.animate-telemetry {
+  animation: telemetry-pulse 3s ease-in-out infinite;
+}

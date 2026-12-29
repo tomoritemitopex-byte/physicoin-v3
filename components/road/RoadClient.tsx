@@ -161,7 +161,7 @@ function VoteButtons({ id, title }: { id: string; title: string }) {
         onClick={() => vote("YES")}
         disabled={busy}
         aria-label={`Confirm ${title}`}
-        className="flex h-12 w-12 items-center justify-center border-[3px] border-ink bg-lime text-xl font-bold text-ink shadow-brutal-sm disabled:opacity-50"
+        className="flex h-12 w-12 items-center justify-center border border-ion-primary bg-ion-primary/10 text-xl text-ion-primary transition-colors hover:bg-ion-primary hover:text-void disabled:opacity-50"
       >
         ✓
       </button>
@@ -169,7 +169,7 @@ function VoteButtons({ id, title }: { id: string; title: string }) {
         onClick={() => vote("NO")}
         disabled={busy}
         aria-label={`Reject ${title}`}
-        className="flex h-12 w-12 items-center justify-center border-[3px] border-ink bg-white text-base font-bold text-brick shadow-brutal-sm disabled:opacity-50"
+        className="flex h-12 w-12 items-center justify-center border border-wire bg-void-lattice text-base text-plasma/60 transition-colors hover:border-ion-secondary hover:text-ion-secondary disabled:opacity-50"
       >
         ✕
       </button>
@@ -390,18 +390,20 @@ export default function RoadClient({ events }: { events: FeedEvent[] }) {
       })}
 
       {buildingId && activeBuilding && (
-        <div className="mx-auto mt-6 max-w-lg border-[3px] border-ink bg-paper-2 p-4 shadow-brutal">
-          <p className="text-sm font-black">
-            {activeBuilding.label} — pick your level
+        <div className="mx-auto mt-6 max-w-lg border border-wire bg-void-lattice/90 p-4 backdrop-blur">
+          <p className="font-display text-base tracking-tight text-plasma">
+            {activeBuilding.label} <span className="text-plasma/40">— pick your level</span>
           </p>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             {LEVELS.map((lv) => (
               <button
                 key={lv}
                 onClick={() => setLevel(level === lv ? null : lv)}
                 aria-pressed={level === lv}
-                className={`rounded-xl border px-3 py-2 text-sm font-bold ${
-                  level === lv ? "bg-coral text-ink" : "bg-white"
+                className={`min-h-[40px] border px-3 font-mono text-[12px] transition-colors ${
+                  level === lv
+                    ? "border-ion-primary bg-ion-primary/15 text-ion-primary"
+                    : "border-wire bg-void text-plasma/65 hover:border-ion-primary/40"
                 }`}
               >
                 {lv}
@@ -410,19 +412,19 @@ export default function RoadClient({ events }: { events: FeedEvent[] }) {
             {stateBadge(activeBuilding.id, states[activeBuilding.id])}
           </div>
           {isConfirmedIncluded && (
-            <p className="mt-2 font-mono text-[11px] text-lime/90">
-              ✓ Confirmed — sealed into a real block (no green tick without block inclusion).
+            <p className="mt-2 font-mono text-[11px] text-ion-primary/90">
+              ✓ Confirmed — sealed into a real block.
             </p>
           )}
         </div>
       )}
 
       <div className="mx-auto mt-6 max-w-lg space-y-3 pb-24">
-        <p className="font-mono text-[11px] uppercase tracking-widest text-ink/60">
+        <p className="font-mono text-[10px] tracking-[0.06em] text-plasma/40">
           {buildingId ? "Filtered feed" : "All buildings · live feed"} · {buildingEvents.length}
         </p>
         {buildingEvents.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-muted/40 bg-surface/60 p-6 text-center text-sm text-muted">
+          <div className="border border-dashed border-wire bg-void-lattice/50 p-6 text-center text-sm text-plasma/40">
             No timetable yet — be the first to post.
           </div>
         )}
@@ -453,7 +455,7 @@ function stateBadge(bId: string, state: BuildingState) {
   const label = { waiting: "waiting on votes", confirmed: "confirmed", quiet: "quiet" }[state];
   const color = { waiting: "border-amber text-amber", confirmed: "border-lime text-lime", quiet: "border-muted text-muted" }[state];
   return (
-    <span className={`rounded-full border px-2 py-1 text-[10px] font-bold ${color}`}>
+    <span className={`border px-2 py-1 font-mono text-[10px] ${color}`}>
       {label}
     </span>
   );

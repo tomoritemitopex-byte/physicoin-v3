@@ -69,7 +69,7 @@ export default function CampusCanvas() {
   if (lowPower) {
     return (
       <div
-        className="w-full rounded-3xl border border-[3px] border-ink bg-paper-2 shadow-brutal"
+        className="w-full border border-wire bg-void-lattice"
         style={{ minHeight: "60vh", background: sky }}
         aria-label="Campus road (static illustrated fallback, low-power device)"
       >

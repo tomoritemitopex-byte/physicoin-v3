@@ -1,5 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
+import { WireBox } from "@/components/ui-test/WireBox";
+import { DataReadout } from "@/components/ui-test/DataReadout";
+import { IonButton } from "@/components/ui-test/IonButton";
 
 type Profile = {
   id: string;
@@ -25,7 +28,6 @@ export default function ProfilePage() {
   const [invites, setInvites] = useState<InviteStats | null>(null);
   const [copied, setCopied] = useState(false);
 
-  // Faucet weekly drip status (3 votes + 24h rule, visibly linked)
   const [faucet, setFaucet] = useState<null | { votes: number; hoursLeft: number; eligible: boolean; drippedThisWeek: boolean; week: string }>(null);
   const [faucetLoading, setFaucetLoading] = useState(false);
 
@@ -207,230 +209,239 @@ export default function ProfilePage() {
     }
   }
 
+  const faucetPct = faucet ? Math.min(100, Math.round((faucet.votes / 3) * 100)) : 0;
+
   return (
-    <div className="mx-auto max-w-md px-4 py-8 pb-24">
-      <p className="kicker text-brick">your wallet</p>
-      <h1 className="mt-2 text-4xl sm:text-5xl">PROFILE.</h1>
+    <div className="mx-auto max-w-6xl px-4 pb-24 pt-4">
+      <p className="kicker text-ion-primary">Wallet</p>
+      <h1 className="mt-1 font-display text-4xl leading-none tracking-tight text-plasma sm:text-5xl">
+        Profile.
+      </h1>
+
       <div className="mt-3 flex flex-wrap gap-2">
-        <a href="/app" className="brutal-tag">
-          ← what moved
-        </a>
-        <a href="/app/messages" className="brutal-tag">
-          messages
-        </a>
-        <a href="/app/game" className="brutal-tag">
-          game
-        </a>
-        <a href="/app/admin" className="brutal-tag">
-          admin log
-        </a>
+        <a href="/app" className="ion-btn min-h-[36px] px-3 text-[10px]">Feed</a>
+        <a href="/app/messages" className="ion-btn ion-btn--secondary min-h-[36px] px-3 text-[10px]">Messages</a>
+        <a href="/app/game" className="ion-btn ion-btn--secondary min-h-[36px] px-3 text-[10px]">Game</a>
+        <a href="/app/admin" className="ion-btn ion-btn--secondary min-h-[36px] px-3 text-[10px]">Admin</a>
       </div>
+
       {!me ? (
-        <div className="mt-4 space-y-2 brutal-card p-4">
-          <input
-            value={form.nickname}
-            onChange={(e) => setForm({ ...form, nickname: e.target.value })}
-            placeholder="handle e.g. alex_02"
-            className="w-full rounded-lg border border-sky/30 px-3 py-2 text-sm"
-          />
-          <input
-            value={form.full_name}
-            onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-            placeholder="full name (optional shown)"
-            className="w-full rounded-lg border border-sky/30 px-3 py-2 text-sm"
-          />
-          <div className="flex gap-2">
-            <select
-              value={form.programme}
-              onChange={(e) => setForm({ ...form, programme: e.target.value })}
-              className="flex-1 rounded-lg border border-sky/30 px-3 py-2 text-sm"
-            >
-              {["PHYS", "ANAT", "BIOCHEM", "MBBS", "PHARM", "NURS", "BMLS", "COMMED"].map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </select>
-            <select
-              value={form.level}
-              onChange={(e) => setForm({ ...form, level: e.target.value })}
-              className="flex-1 rounded-lg border border-sky/30 px-3 py-2 text-sm"
-            >
-              {["100L", "200L", "300L", "400L", "500L", "600L"].map((l) => (
-                <option key={l}>{l}</option>
-              ))}
-            </select>
-          </div>
-          <button onClick={create} className="brutal-btn w-full">
-            Create handle
-          </button>
-          {msg && <p className="font-mono text-[11px] text-ink/60">{msg}</p>}
-          <p className="font-mono text-[10px] text-ink/60">lowercase, _ and a digit — e.g. alex_02</p>
-        </div>
-      ) : (
-        <div className="mt-4 space-y-3">
-          <div className="brutal-card p-4">
-            <p className="text-lg font-black">@{me.nickname}</p>
-            {genesis && (
-              <p className="brutal-tag brutal-tag--coral mt-1">
-                ★ Genesis wallet — first on the chain
-              </p>
-            )}
-            <p className="font-mono text-xs text-ink/60">
-              {me.programme} · {me.level}
-            </p>
-            <button onClick={signOut} className="mt-2 text-xs text-brick">
-              Sign out
-            </button>
-          </div>
-          <div className="brutal-card p-4">
-            <p className="font-mono text-[11px] uppercase text-ink/65">Wallet lock</p>
-            <div className="mt-2 flex gap-2">
-              <input
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="password (8+ chars)"
-                type="password"
-                className="flex-1 rounded-lg border border-sky/30 px-3 py-2 text-sm"
-              />
-              <button onClick={login} className="brutal-btn brutal-btn--ink">
-                Unlock
-              </button>
-              <button onClick={enrollPw} className="brutal-btn brutal-btn--white">
-                Lock
-              </button>
-            </div>
-            <p className="mt-1 font-mono text-[10px] text-ink/60">Lock sets the password once, forever. Unlock opens the session.</p>
-            {loginMsg && <p className="mt-1 font-mono text-[11px] text-ink/60">{loginMsg}</p>}
-          </div>
-          <div className="brutal-card p-4">
-            <p className="font-mono text-[11px] uppercase text-ink/65">Wallet</p>
-            <p className="text-2xl font-black">{Number(me.mining_balance).toFixed(2)} $PHY</p>
-            <div className="mt-3 flex gap-2">
-              <input
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-                placeholder="send to @handle"
-                className="flex-1 rounded-lg border border-sky/30 px-3 py-2 text-sm"
-              />
-              <input
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="0.00"
-                inputMode="decimal"
-                className="w-24 rounded-lg border border-sky/30 px-3 py-2 text-sm"
-              />
-              <button onClick={sendCoins} className="brutal-btn">
-                Send
-              </button>
-            </div>
-            {sendMsg && <p className="mt-1 font-mono text-[11px] text-ink/60">{sendMsg}</p>}
-            <p className="mt-1 font-mono text-[10px] text-ink/60">Sends burn 2% (min 0.01) — flow pays for scarcity.</p>
-            {history.length > 0 && (
-              <div className="mt-3 border-t border-sky/20 pt-2">
-                <p className="font-mono text-[10px] uppercase text-ink/60">Recent moves</p>
-                {history.map((h) => (
-                  <p key={h.id} className="mt-1 font-mono text-[11px] text-ink/60">
-                    {h.from_user === me.id ? `sent ${h.amount}` : `got ${h.amount}`} · {String(h.created_at).slice(5, 16).replace("T", " ")}
-                  </p>
-                ))}
-              </div>
-            )}
-            <a href="/app/roadmap" className="mt-3 block text-sm font-bold text-accent">
-              Vote on the Road →
-            </a>
-          </div>
-
-          {/* Faucet weekly drip — visibly linked to 3-vote + 24h rule */}
-          <div className="brutal-card p-4">
-            <div className="flex items-center justify-between">
-              <p className="font-mono text-[11px] uppercase tracking-widest text-ink/65">Faucet · 1 $PHY/week</p>
-              <span className="rounded-full bg-ink px-2 py-1 font-mono text-[10px] font-bold text-white">{faucet?.week ?? "—"}</span>
-            </div>
-            {faucetLoading ? (
-              <p className="mt-2 font-mono text-xs text-ink/60">Checking faucet…</p>
-            ) : faucet ? (
-              <>
-                <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 font-mono text-xs font-bold text-ink">
-                  Faucet status: {faucet.votes}/3 votes{faucet.hoursLeft > 0 ? `, ${faucet.hoursLeft}h to go` : ", ✓ time met"}
-                  {faucet.drippedThisWeek ? " · dripped this week" : faucet.eligible ? " · eligible — drips Monday" : " · not yet eligible"}
-                </p>
-                <p className="mt-2 font-mono text-[11px] leading-relaxed text-ink/60">
-                  Needs <span className="font-bold text-ink/80">3 votes</span> + account older than <span className="font-bold text-ink/80">24h</span> for the <span className="font-bold text-ink/80">1 PHY/week</span> drip. One drip per ISO week, separate ledger from the lottery mint.
-                  {faucet.eligible && !faucet.drippedThisWeek ? <span className="ml-1 rounded-full bg-forest/10 px-2 py-0.5 font-bold text-forest">✓ eligible</span> : null}
-                </p>
-                <div className="mt-2 flex gap-1.5 font-mono text-[10px]">
-                  <span className={`rounded-full px-2.5 py-1 font-bold ${faucet.votes >= 3 ? "bg-forest text-white" : "bg-sky/20 text-ink/60"}`}>{faucet.votes}/3 votes</span>
-                  <span className={`rounded-full px-2.5 py-1 font-bold ${faucet.hoursLeft === 0 ? "bg-forest text-white" : "bg-sky/20 text-ink/60"}`}>{faucet.hoursLeft === 0 ? "✓ 24h met" : `${faucet.hoursLeft}h to go`}</span>
-                  <span className={`rounded-full px-2.5 py-1 font-bold ${faucet.eligible ? "bg-forest text-white" : "bg-ink/10 text-ink/60"}`}>{faucet.eligible ? "eligible" : "locked"}</span>
-                </div>
-              </>
-            ) : (
-              <>
-                <p className="mt-2 rounded-xl border border-sky/20 bg-paper px-3 py-2 font-mono text-xs text-ink/60">Faucet status: connect wallet to check — needs 3 votes + 24h for 1 PHY/week</p>
-                <p className="mt-1 font-mono text-[10px] text-ink/60">Vote on 3 timetable slips + wait 24h from handle creation. One drip per ISO week.</p>
-              </>
-            )}
-            <p className="mt-2 font-mono text-[10px] text-ink/60">Flow feeds itself — verify → earn → faucet drips. No new tables.</p>
-          </div>
-
-          {/* Invite rewards — slip + Fraunces */}
-          <div className="brutal-card p-5">
-            <p className="font-mono text-[11px] uppercase tracking-widest text-ink/65">Invite · 0.5 $PHY on their first win</p>
-            <h2 className="font-display mt-1 text-xl font-black tracking-tight">Grow the node</h2>
-            <p className="mt-1 text-sm leading-relaxed text-ink/60">
-              Share your link. When someone you invited wins their first round, you get 0.5 $PHY — once per invitee, no cost to them.
-            </p>
-            <div className="mt-3 flex gap-2">
-              <input
-                readOnly
-                value={inviteLink}
-                onFocus={(e) => e.target.select()}
-                className="flex-1 rounded-xl border border-sky/30 bg-paper px-3 py-2.5 font-mono text-xs text-ink/80"
-              />
-              <button
-                onClick={copyInvite}
-                className={`shrink-0 rounded-full px-4 py-2.5 text-sm font-bold text-white transition ${copied ? "bg-forest" : "bg-accent hover:bg-accent/90"}`}
+        <WireBox label="Create handle" tag="New" glow="primary" className="mt-6 max-w-md p-0">
+          <div className="space-y-2 p-5">
+            <input
+              value={form.nickname}
+              onChange={(e) => setForm({ ...form, nickname: e.target.value })}
+              placeholder="handle e.g. alex_02"
+              className="ion-input w-full"
+            />
+            <input
+              value={form.full_name}
+              onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+              placeholder="full name (optional shown)"
+              className="ion-input w-full"
+            />
+            <div className="flex gap-2">
+              <select
+                value={form.programme}
+                onChange={(e) => setForm({ ...form, programme: e.target.value })}
+                className="ion-input flex-1"
               >
-                {copied ? "Copied" : "Copy"}
-              </button>
+                {["PHYS", "ANAT", "BIOCHEM", "MBBS", "PHARM", "NURS", "BMLS", "COMMED"].map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+              <select
+                value={form.level}
+                onChange={(e) => setForm({ ...form, level: e.target.value })}
+                className="ion-input flex-1"
+              >
+                {["100L", "200L", "300L", "400L", "500L", "600L"].map((l) => (
+                  <option key={l}>{l}</option>
+                ))}
+              </select>
             </div>
-            <p className="mt-1 font-mono text-[10px] text-ink/60">Anyone opening the link joins with your id as invited_by.</p>
+            <IonButton onClick={create} className="w-full">Create handle</IonButton>
+            {msg && <p className="font-mono text-[11px] text-plasma/50">{msg}</p>}
+            <p className="font-mono text-[10px] text-plasma/30">lowercase, _ and a digit — e.g. alex_02</p>
+          </div>
+        </WireBox>
+      ) : (
+        <div className="mt-6 space-y-4">
+          {/* Identity + balance hero */}
+          <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+            <WireBox label="Identity" tag={genesis ? "Genesis" : "Node"} glow="primary" className="p-0">
+              <div className="p-5">
+                <p className="font-display text-2xl leading-none tracking-tight text-plasma">@{me.nickname}</p>
+                <p className="mt-2 font-mono text-[11px] tracking-wide text-plasma/50">
+                  {me.programme} · {me.level}
+                </p>
+                {genesis && (
+                  <p className="mt-3 inline-block border border-ion-secondary/40 bg-ion-secondary/10 px-2 py-1 font-mono text-[10px] text-ion-secondary">
+                    ★ Genesis wallet — first on the chain
+                  </p>
+                )}
+                <button onClick={signOut} className="mt-4 block font-mono text-[10px] text-plasma/40 underline hover:text-plasma/70">
+                  Sign out
+                </button>
+              </div>
+            </WireBox>
 
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              <div className="rounded-xl border border-sky/20 bg-paper px-3 py-3 text-center">
-                <p className="font-display text-xl font-black">{invites?.invite_count ?? "—"}</p>
-                <p className="font-mono text-[10px] uppercase tracking-wide text-ink/65">Invited</p>
+            <WireBox label="Balance" tag="Cap 10,000" glow="primary" className="p-0">
+              <div className="flex h-full flex-col justify-center p-5">
+                <DataReadout label="$PHY" value={Number(me.mining_balance).toFixed(2)} unit="$PHY" tone="primary" />
+                <p className="mt-2 font-mono text-[10px] text-plasma/40">experimental campus credit · no cash value</p>
               </div>
-              <div className="rounded-xl border border-sky/20 bg-paper px-3 py-3 text-center">
-                <p className="font-display text-xl font-black">{invites?.rewarded_count ?? "—"}</p>
-                <p className="font-mono text-[10px] uppercase tracking-wide text-ink/65">Rewarded</p>
-              </div>
-              <div className="rounded-xl border border-forest/20 bg-forest/10 px-3 py-3 text-center">
-                <p className="font-display text-xl font-black text-forest">+{invites ? Number(invites.earned).toFixed(2) : "0.00"}</p>
-                <p className="font-mono text-[10px] uppercase tracking-wide text-ink/65">$PHY earned</p>
-              </div>
-            </div>
-
-            {invites && invites.invites.length > 0 ? (
-              <div className="mt-4 border-t border-sky/20 pt-3">
-                <p className="font-mono text-[10px] uppercase tracking-wide text-ink/60">Recent invites</p>
-                <div className="mt-2 space-y-1">
-                  {invites.invites.map((iv) => (
-                    <div key={iv.id} className="flex items-center justify-between rounded-lg bg-paper px-3 py-2 font-mono text-xs">
-                      <span className="font-bold text-ink">@{iv.nickname}</span>
-                      <span className="text-ink/65">{iv.created_at}</span>
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${iv.rewarded ? "bg-forest text-white" : "bg-sky/20 text-ink/60"}`}>
-                        {iv.rewarded ? "+0.5 paid" : "pending"}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <p className="mt-3 font-mono text-[11px] text-ink/60">No invites yet — copy the link and bring the cohort.</p>
-            )}
+            </WireBox>
           </div>
 
-          {msg && <p className="font-mono text-[11px] text-ink/60">{msg}</p>}
+          {/* Faucet visual */}
+          <WireBox label="Faucet" tag={faucet?.week ? `Week ${faucet.week}` : "1 $PHY / week"} className="p-0">
+            <div className="grid gap-5 p-5 sm:grid-cols-[1fr_auto] sm:items-center">
+              <div>
+                <p className="text-sm leading-relaxed text-plasma/70">
+                  Needs <span className="text-plasma">3 votes</span> + account older than <span className="text-plasma">24h</span> for the{" "}
+                  <span className="text-plasma">1 $PHY/week</span> drip. One drip per ISO week, separate ledger from the lottery mint.
+                </p>
+                {faucetLoading ? (
+                  <p className="mt-3 font-mono text-[11px] text-plasma/40">Checking faucet…</p>
+                ) : faucet ? (
+                  <div className="mt-4 space-y-2">
+                    <div className="flex items-center justify-between font-mono text-[10px] text-plasma/50">
+                      <span>{faucet.votes}/3 votes</span>
+                      <span>{faucet.hoursLeft > 0 ? `${faucet.hoursLeft}h to go` : "24h met"}</span>
+                    </div>
+                    <div className="h-1 overflow-hidden bg-wire">
+                      <div className="h-full bg-ion-primary transition-all duration-700" style={{ width: `${faucetPct}%` }} />
+                    </div>
+                    <p className="font-mono text-[10px] text-plasma/40">
+                      {faucet.drippedThisWeek ? "Dripped this week" : faucet.eligible ? "Eligible — drips Monday" : "Not yet eligible"}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-3 font-mono text-[11px] text-plasma/40">Connect a wallet to check status.</p>
+                )}
+              </div>
+              <div className="flex items-center gap-3 sm:flex-col">
+                <div className={`grid h-20 w-20 place-items-center rounded-full border ${faucet?.eligible ? "border-ion-primary text-ion-primary shadow-[0_0_20px_rgba(0,240,255,0.25)]" : "border-wire text-plasma/40"}`}>
+                  <span className="font-display text-2xl">{faucet?.eligible ? "✓" : "—"}</span>
+                </div>
+                <span className="font-mono text-[10px] tracking-[0.08em] text-plasma/40">
+                  {faucet?.eligible ? "Eligible" : "Locked"}
+                </span>
+              </div>
+            </div>
+          </WireBox>
+
+          {/* Wallet lock + send */}
+          <div className="grid gap-4 lg:grid-cols-2">
+            <WireBox label="Wallet lock" tag="Password" className="p-0">
+              <div className="space-y-3 p-5">
+                <div className="flex gap-2">
+                  <input
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="password (8+ chars)"
+                    type="password"
+                    className="ion-input flex-1"
+                  />
+                  <IonButton onClick={login} className="px-4">Unlock</IonButton>
+                  <IonButton tone="secondary" onClick={enrollPw} className="px-4">Lock</IonButton>
+                </div>
+                <p className="font-mono text-[10px] text-plasma/40">Lock sets the password once, forever. Unlock opens the session.</p>
+                {loginMsg && <p className="font-mono text-[11px] text-plasma/50">{loginMsg}</p>}
+              </div>
+            </WireBox>
+
+            <WireBox label="Send $PHY" tag="2% burn" className="p-0">
+              <div className="space-y-3 p-5">
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    value={to}
+                    onChange={(e) => setTo(e.target.value)}
+                    placeholder="send to @handle"
+                    className="ion-input flex-1"
+                  />
+                  <input
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    placeholder="0.00"
+                    inputMode="decimal"
+                    className="ion-input w-full sm:w-24"
+                  />
+                  <IonButton onClick={sendCoins} className="px-4">Send</IonButton>
+                </div>
+                {sendMsg && <p className="font-mono text-[11px] text-plasma/50">{sendMsg}</p>}
+                <p className="font-mono text-[10px] text-plasma/40">Sends burn 2% (min 0.01). Recipient capped at 10,000 $PHY.</p>
+                {history.length > 0 && (
+                  <div className="border-t border-wire pt-3">
+                    <p className="font-mono text-[10px] tracking-[0.08em] text-plasma/40">Recent moves</p>
+                    {history.map((h) => (
+                      <p key={h.id} className="mt-1 font-mono text-[11px] text-plasma/50">
+                        {h.from_user === me.id ? `sent ${h.amount}` : `got ${h.amount}`} · {String(h.created_at).slice(5, 16).replace("T", " ")}
+                      </p>
+                    ))}
+                  </div>
+                )}
+                <a href="/app/roadmap" className="block font-mono text-[11px] text-ion-primary underline">
+                  Vote on the Road →
+                </a>
+              </div>
+            </WireBox>
+          </div>
+
+          {/* Invites */}
+          <WireBox label="Invite" tag="0.5 $PHY on first win" className="p-0">
+            <div className="p-5">
+              <p className="text-sm leading-relaxed text-plasma/70">
+                Share your link. When someone you invited wins their first round, you get{" "}
+                <span className="text-plasma">0.5 $PHY</span> — once per invitee, no cost to them.
+              </p>
+              <div className="mt-3 flex gap-2">
+                <input
+                  readOnly
+                  value={inviteLink}
+                  onFocus={(e) => e.target.select()}
+                  className="ion-input flex-1 text-[11px]"
+                />
+                <IonButton onClick={copyInvite} tone={copied ? "primary" : "secondary"} className="shrink-0 px-4">
+                  {copied ? "Copied" : "Copy"}
+                </IonButton>
+              </div>
+
+              <div className="mt-4 grid grid-cols-3 gap-px bg-wire">
+                <div className="bg-void-lattice/80 p-3">
+                  <DataReadout label="Invited" value={invites?.invite_count ?? "—"} tone="plasma" />
+                </div>
+                <div className="bg-void-lattice/80 p-3">
+                  <DataReadout label="Rewarded" value={invites?.rewarded_count ?? "—"} tone="plasma" />
+                </div>
+                <div className="bg-void-lattice/80 p-3">
+                  <DataReadout label="Earned" value={invites ? `+${Number(invites.earned).toFixed(2)}` : "+0.00"} unit="$PHY" tone="primary" />
+                </div>
+              </div>
+
+              {invites && invites.invites.length > 0 ? (
+                <div className="mt-4 border-t border-wire pt-3">
+                  <p className="font-mono text-[10px] tracking-[0.08em] text-plasma/40">Recent invites</p>
+                  <div className="mt-2 space-y-1">
+                    {invites.invites.map((iv) => (
+                      <div key={iv.id} className="flex items-center justify-between border-b border-wire/60 py-2 font-mono text-[11px]">
+                        <span className="text-plasma">@{iv.nickname}</span>
+                        <span className="text-plasma/40">{iv.created_at}</span>
+                        <span className={iv.rewarded ? "text-ion-primary" : "text-plasma/40"}>
+                          {iv.rewarded ? "+0.5 paid" : "pending"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-3 font-mono text-[11px] text-plasma/40">No invites yet — copy the link and bring the cohort.</p>
+              )}
+            </div>
+          </WireBox>
+
+          {msg && <p className="font-mono text-[11px] text-plasma/50">{msg}</p>}
         </div>
       )}
     </div>

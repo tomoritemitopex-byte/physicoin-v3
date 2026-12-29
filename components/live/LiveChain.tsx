@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { WireBox } from "@/components/ui-test/WireBox";
+import { DataReadout } from "@/components/ui-test/DataReadout";
+import { IonButton } from "@/components/ui-test/IonButton";
 
 type Block = {
   number: number;
@@ -101,170 +104,159 @@ export default function LiveChain({
   const height = blocks[0]?.number ?? 0;
 
   return (
-    <div className="min-h-screen bg-[#05070a] text-[#e8eef4]">
+    <div className="min-h-screen">
       <div className="mx-auto max-w-5xl px-5 pb-16 pt-6 sm:px-8">
         {/* header */}
-        <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
+        <div className="flex items-center justify-between gap-3 border-b border-wire pb-4">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 place-items-center bg-[#39ff88] font-mono text-sm font-black text-[#05070a]">P</span>
-            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.28em]">PhysiCoin</span>
+            <span className="grid h-8 w-8 place-items-center border border-ion-primary/60 font-display text-sm text-ion-primary">P</span>
+            <span className="font-mono text-[11px] tracking-[0.2em] text-plasma/80">PHYSI / CHAIN</span>
           </div>
-          <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#7d8b99]">
-            <span className={`inline-block h-2 w-2 rounded-full ${err ? "bg-[#ff5a3c]" : "bg-[#39ff88] animate-pulse"}`} />
+          <div className="flex items-center gap-2 font-mono text-[10px] tracking-[0.12em] text-plasma/50">
+            <span className={`inline-block h-2 w-2 rounded-full ${err ? "bg-ion-secondary" : "bg-ion-primary animate-pulse shadow-[0_0_8px_rgba(0,240,255,0.6)]"}`} />
             {err ? "reconnecting" : "live"}
           </div>
         </div>
 
         {/* the number */}
         <div className="pt-10 sm:pt-14">
-          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-[#39ff88]">blocks sealed</p>
+          <p className="font-mono text-[11px] tracking-[0.16em] text-ion-primary">Blocks sealed</p>
           <p
-            className="mt-2 font-mono text-[clamp(3.5rem,15vw,9rem)] font-black leading-[0.85] tracking-[-0.06em] tabular-nums"
+            className="mt-2 font-display text-[clamp(3.5rem,15vw,9rem)] leading-[0.85] tracking-[-0.04em] tabular-nums text-plasma"
             aria-live="polite"
           >
             {height ? height.toLocaleString("en-US") : "—"}
           </p>
-          <p className="mt-4 max-w-[40ch] font-mono text-[12px] leading-relaxed uppercase tracking-[0.1em] text-[#7d8b99]">
-            one every 120 seconds · empty blocks still chain
+          <p className="mt-4 max-w-[40ch] font-mono text-[12px] leading-relaxed tracking-[0.04em] text-plasma/45">
+            One every 120 seconds · empty blocks still chain.
           </p>
         </div>
 
         {/* three honest numbers */}
-        <div className="mt-9 grid grid-cols-3 gap-3">
-          {[
-            { k: "sealed by a student", v: mined, note: "winning tickets" },
-            { k: "changes confirmed", v: confirmed, note: "weighted quorum" },
-            { k: "students", v: students, note: "handles, no emails" },
-          ].map((s) => (
-            <div key={s.k} className="border border-white/10 bg-[#0b0f14] p-3 sm:p-4">
-              <p className="font-mono text-2xl font-black tabular-nums sm:text-3xl">{s.v}</p>
-              <p className="mt-1 font-mono text-[9px] font-bold uppercase leading-tight tracking-[0.14em] text-[#7d8b99] sm:text-[10px]">
-                {s.k}
-              </p>
-              <p className="mt-1 hidden font-mono text-[9px] leading-tight text-[#4b5763] sm:block">{s.note}</p>
-            </div>
-          ))}
+        <div className="mt-9 grid grid-cols-3 gap-px bg-wire">
+          <div className="bg-void-lattice/80 p-4">
+            <DataReadout label="Sealed by a student" value={mined} tone="primary" />
+            <p className="mt-1.5 hidden font-mono text-[10px] text-plasma/35 sm:block">winning tickets</p>
+          </div>
+          <div className="bg-void-lattice/80 p-4">
+            <DataReadout label="Changes confirmed" value={confirmed} tone="plasma" />
+            <p className="mt-1.5 hidden font-mono text-[10px] text-plasma/35 sm:block">weighted quorum</p>
+          </div>
+          <div className="bg-void-lattice/80 p-4">
+            <DataReadout label="Students" value={students} tone="plasma" />
+            <p className="mt-1.5 hidden font-mono text-[10px] text-plasma/35 sm:block">handles, no emails</p>
+          </div>
         </div>
 
         {/* the proof */}
-        <div className="mt-9 border border-white/10 bg-[#0b0f14] p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[#7d8b99]">chain check</p>
-              <p
-                className={`mt-2 font-mono text-xl font-black uppercase tracking-tight sm:text-2xl ${
-                  chain.valid === true ? "text-[#39ff88]" : chain.valid === false ? "text-[#ff5a3c]" : "text-[#e8eef4]"
-                }`}
-              >
-                {chain.valid === true
-                  ? "every link matches"
-                  : chain.valid === false
-                    ? `broken at ${chain.brokenAt}`
-                    : "not checked"}
-              </p>
-              <p className="mt-1 font-mono text-[11px] text-[#7d8b99]">
-                {chain.checked ? `${chain.checked} blocks walked` : "—"}
-                {checkedAgo !== null ? " · just now" : ""}
-              </p>
+        <WireBox label="Chain check" tag={chain.valid === true ? "Valid" : chain.valid === false ? "Broken" : "Unchecked"} glow={chain.valid === true ? "primary" : chain.valid === false ? "secondary" : "none"} className="mt-9 p-0">
+          <div className="p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] tracking-[0.08em] text-plasma/40">Chain check</p>
+                <p
+                  className={`mt-2 font-display text-xl tracking-tight sm:text-2xl ${
+                    chain.valid === true ? "text-ion-primary" : chain.valid === false ? "text-ion-secondary" : "text-plasma"
+                  }`}
+                >
+                  {chain.valid === true
+                    ? "Every link matches."
+                    : chain.valid === false
+                      ? `Broken at ${chain.brokenAt}.`
+                      : "Not checked yet."}
+                </p>
+                <p className="mt-1 font-mono text-[11px] text-plasma/45">
+                  {chain.checked ? `${chain.checked} blocks walked` : "—"}
+                  {checkedAgo !== null ? " · just now" : ""}
+                </p>
+              </div>
+              <IonButton onClick={check} disabled={checking} className="min-w-[170px]">
+                {checking ? "Walking…" : "Check it yourself"}
+              </IonButton>
             </div>
-            <button
-              onClick={check}
-              disabled={checking}
-              className="border border-[#39ff88] bg-[#39ff88] px-5 py-3 font-mono text-[11px] font-black uppercase tracking-[0.16em] text-[#05070a] transition hover:bg-white disabled:opacity-50"
-            >
-              {checking ? "walking…" : "check it yourself"}
-            </button>
+            <p className="mt-4 border-t border-wire pt-3 font-mono text-[10px] leading-relaxed text-plasma/40">
+              Each block carries the hash of the ticket before it. Change one and every later block fails this check.
+            </p>
           </div>
-          <p className="mt-4 border-t border-white/10 pt-3 font-mono text-[10px] leading-relaxed text-[#7d8b99]">
-            Each block carries the hash of the ticket before it. Change one and every later block fails this check.
-          </p>
-        </div>
+        </WireBox>
 
-        {/* the record — blocks that carry a student's ticket */}
+        {/* the record */}
         <div className="mt-9">
           <div className="flex items-baseline justify-between gap-3">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[#7d8b99]">the record</p>
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#4b5763]">newest first</p>
+            <p className="font-mono text-[10px] tracking-[0.08em] text-plasma/45">The record</p>
+            <p className="font-mono text-[10px] tracking-[0.06em] text-plasma/30">newest first</p>
           </div>
-          <div className="mt-3 divide-y divide-white/[0.06] border-y border-white/10">
+          <div className="mt-3 divide-y divide-wire border-y border-wire">
             {wins.length > 0 ? (
               wins.map((w) => (
                 <div key={w.number} className="flex items-center gap-3 py-3 font-mono text-[12px]">
-                  <span className="w-16 shrink-0 tabular-nums text-[#7d8b99]">#{w.number}</span>
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#39ff88]" />
+                  <span className="w-16 shrink-0 tabular-nums text-plasma/45">#{w.number}</span>
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-ion-primary shadow-[0_0_6px_rgba(0,240,255,0.5)]" />
                   <span className="min-w-0 flex-1 truncate">
-                    {w.winner ? <span className="text-[#e8eef4]">@{w.winner}</span> : <span className="text-[#7d8b99]">sealed</span>}{" "}
-                    <span className="text-[#39ff88]">{short(w.winning_ticket, 8, 6)}</span>
+                    {w.winner ? <span className="text-plasma">@{w.winner}</span> : <span className="text-plasma/45">sealed</span>}{" "}
+                    <span className="text-ion-primary">{short(w.winning_ticket, 8, 6)}</span>
                   </span>
-                  <span className="hidden shrink-0 text-[#4b5763] sm:inline">← {short(w.prev_hash)}</span>
-                  <span className="w-10 shrink-0 text-right text-[10px] uppercase text-[#4b5763]">{when(w.ends_at)}</span>
+                  <span className="hidden shrink-0 text-plasma/35 sm:inline">← {short(w.prev_hash)}</span>
+                  <span className="w-10 shrink-0 text-right text-[10px] text-plasma/35">{when(w.ends_at)}</span>
                 </div>
               ))
             ) : (
               <div className="py-8 text-center">
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#7d8b99]">
-                  no student block yet
-                </p>
-                <p className="mt-2 font-mono text-[10px] leading-relaxed text-[#4b5763]">
-                  the first winning ticket is the first line here
+                <p className="font-mono text-[11px] tracking-[0.08em] text-plasma/50">No student block yet.</p>
+                <p className="mt-2 font-mono text-[10px] leading-relaxed text-plasma/35">
+                  The first winning ticket is the first line here.
                 </p>
                 <a
                   href="/app/mining"
-                  className="mt-4 inline-block border border-[#39ff88] px-4 py-2 font-mono text-[10px] font-black uppercase tracking-[0.16em] text-[#39ff88] hover:bg-[#39ff88] hover:text-[#05070a]"
+                  className="ion-btn mt-4 min-h-[40px] px-4 text-[10px]"
                 >
-                  mine the next one →
+                  Mine the next one →
                 </a>
               </div>
             )}
           </div>
         </div>
 
-        {/* the clock — the chain is alive even when nobody is here */}
+        {/* the clock */}
         <div className="mt-9">
           <div className="flex items-baseline justify-between gap-3">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[#7d8b99]">the clock</p>
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#4b5763]">last 6 blocks</p>
+            <p className="font-mono text-[10px] tracking-[0.08em] text-plasma/45">The clock</p>
+            <p className="font-mono text-[10px] tracking-[0.06em] text-plasma/30">last 6 blocks</p>
           </div>
-          <div className="mt-3 divide-y divide-white/[0.06] border-y border-white/10">
+          <div className="mt-3 divide-y divide-wire border-y border-wire">
             {blocks.map((b) => {
               const isOpen = b.status === "open";
               return (
                 <div key={b.number} className="flex items-center gap-3 py-2 font-mono text-[11px]">
-                  <span className="w-16 shrink-0 tabular-nums text-[#7d8b99]">#{b.number}</span>
-                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${isOpen ? "bg-[#ffb347]" : "bg-white/20"}`} />
-                  <span className={`min-w-0 flex-1 truncate ${isOpen ? "text-[#ffb347]" : "text-[#4b5763]"}`}>
+                  <span className="w-16 shrink-0 tabular-nums text-plasma/45">#{b.number}</span>
+                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${isOpen ? "bg-ion-secondary" : "bg-plasma/20"}`} />
+                  <span className={`min-w-0 flex-1 truncate ${isOpen ? "text-ion-secondary" : "text-plasma/35"}`}>
                     {isOpen ? "open · taking votes" : "sealed · empty"}
                   </span>
-                  <span className="w-10 shrink-0 text-right text-[10px] uppercase text-[#4b5763]">{when(b.ends_at)}</span>
+                  <span className="w-10 shrink-0 text-right text-[10px] text-plasma/35">{when(b.ends_at)}</span>
                 </div>
               );
             })}
             {blocks.length === 0 && (
-              <p className="py-6 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-[#4b5763]">
-                waiting for the first block
+              <p className="py-6 text-center font-mono text-[11px] tracking-[0.06em] text-plasma/35">
+                Waiting for the first block.
               </p>
             )}
           </div>
         </div>
 
-        <p className="mt-6 font-mono text-[10px] leading-relaxed text-[#4b5763]">
+        <p className="mt-6 font-mono text-[10px] leading-relaxed text-plasma/35">
           Most blocks are empty on purpose: the clock seals one every two minutes whether or not anyone is here, so an
           empty block is proof the chain was running — not proof someone was. The numbers above are the real ones,
           including the small ones.
         </p>
 
         <div className="mt-8 flex flex-wrap gap-2">
-          <a
-            href="/app"
-            className="border border-white/20 px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#e8eef4] hover:bg-white/5"
-          >
-            ← open the app
+          <a href="/app" className="ion-btn ion-btn--secondary min-h-[44px] px-4 text-[10px]">
+            ← Open the app
           </a>
-          <a
-            href="/"
-            className="border border-white/20 px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#e8eef4] hover:bg-white/5"
-          >
-            what is physicoin
+          <a href="/" className="ion-btn ion-btn--secondary min-h-[44px] px-4 text-[10px]">
+            What is PhysiCoin
           </a>
         </div>
       </div>

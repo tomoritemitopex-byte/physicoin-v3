@@ -1,6 +1,8 @@
 "use client";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { WireBox } from "@/components/ui-test/WireBox";
+import { IonButton } from "@/components/ui-test/IonButton";
 
 // Open door to the node: anyone can create a handle and vote.
 // Voluntary — nobody is charged, nobody is forced to send anything.
@@ -65,8 +67,6 @@ function JoinInner() {
   const ready = !handleIssue && nickname.length > 0 && password.length >= 8;
 
   async function start() {
-    // Validate BEFORE the account exists. A handle created without a password
-    // is unreachable: retrying the same name returns "taken".
     const hErr = handleProblem(nickname);
     if (hErr) {
       setMsg(hErr);
@@ -116,65 +116,72 @@ function JoinInner() {
 
   return (
     <main className="mx-auto max-w-md px-5 py-12 pb-24">
-      <p className="kicker text-brick text-center">open door</p>
-      <h1 className="mt-3 text-center text-4xl sm:text-5xl">GET IN.</h1>
-      <p className="mt-3 text-center font-mono text-[11px] uppercase tracking-[0.14em] text-ink/65">
-        free · no email · $PHY is campus credit, not cash
-      </p>
+      <div className="text-center">
+        <p className="kicker text-ion-primary">Open door</p>
+        <h1 className="mt-2 font-display text-4xl leading-none tracking-tight text-plasma sm:text-5xl">
+          Get in<span className="text-ion-secondary">.</span>
+        </h1>
+        <p className="mt-3 font-mono text-[10px] tracking-[0.06em] text-plasma/45">
+          Free · no email · $PHY is campus credit, not cash
+        </p>
+      </div>
 
       {inviterId && (
-        <div className="brutal-card brutal-card--lime mt-6 p-4">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ink/70">Invite credit</p>
-          {inviter ? (
-            <>
-              <p className="font-display mt-1 text-base">INVITED BY @{inviter}</p>
-              <p className="mt-1 text-sm leading-6 text-ink/70">
-                They earn <span className="font-bold">0.5 $PHY</span> when you win your first round — no cost to you.
+        <WireBox label="Invite credit" tag="0.5 $PHY" glow="primary" className="mt-6 p-0">
+          <div className="p-4">
+            {inviter ? (
+              <>
+                <p className="font-display text-base text-plasma">Invited by @{inviter}</p>
+                <p className="mt-1 text-sm leading-relaxed text-plasma/60">
+                  They earn <span className="text-plasma">0.5 $PHY</span> when you win your first round — no cost to you.
+                </p>
+              </>
+            ) : (
+              <p className="text-sm leading-relaxed text-plasma/60">
+                An invite link was used — your inviter gets credited on your first win.
               </p>
-            </>
-          ) : (
-            <p className="mt-1 text-sm leading-6 text-ink/70">An invite link was used — your inviter gets credited on your first win.</p>
-          )}
-        </div>
+            )}
+          </div>
+        </WireBox>
       )}
 
       {!done ? (
         <div className="mt-6 space-y-3">
           <label className="block">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ink/70">Handle</span>
+            <span className="font-mono text-[10px] tracking-[0.08em] text-plasma/45">Handle</span>
             <input
               value={nickname}
               onChange={(e) => setNickname(e.target.value.toLowerCase().replace(/\s/g, ""))}
               placeholder="sam_07"
               autoCapitalize="none"
               autoComplete="username"
-              className="mt-1 w-full px-4 py-3 text-sm"
+              className="ion-input mt-1 w-full py-3"
             />
           </label>
-          <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink/65">
-            {handleIssue ? <span className="text-brick">{handleIssue}</span> : "lowercase · include _ and a digit · no real name needed"}
+          <p className="font-mono text-[10px] leading-relaxed tracking-[0.04em] text-plasma/40">
+            {handleIssue ? <span className="text-ion-secondary">{handleIssue}</span> : "lowercase · include _ and a digit · no real name needed"}
           </p>
 
           <label className="block">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ink/70">Password</span>
+            <span className="font-mono text-[10px] tracking-[0.08em] text-plasma/45">Password</span>
             <input
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="8+ characters"
               type="password"
               autoComplete="new-password"
-              className="mt-1 w-full px-4 py-3 text-sm"
+              className="ion-input mt-1 w-full py-3"
             />
           </label>
-          {passwordIssue && <p className="font-mono text-[10px] text-brick">{passwordIssue}</p>}
+          {passwordIssue && <p className="font-mono text-[10px] text-ion-secondary">{passwordIssue}</p>}
 
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ink/70">Programme</span>
+              <span className="font-mono text-[10px] tracking-[0.08em] text-plasma/45">Programme</span>
               <select
                 value={programme}
                 onChange={(e) => setProgramme(e.target.value)}
-                className="mt-1 w-full px-3 py-3 text-sm"
+                className="ion-input mt-1 w-full py-3"
               >
                 {PROGRAMMES.map((p) => (
                   <option key={p} value={p}>
@@ -184,8 +191,8 @@ function JoinInner() {
               </select>
             </label>
             <label className="block">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ink/70">Level</span>
-              <select value={level} onChange={(e) => setLevel(e.target.value)} className="mt-1 w-full px-3 py-3 text-sm">
+              <span className="font-mono text-[10px] tracking-[0.08em] text-plasma/45">Level</span>
+              <select value={level} onChange={(e) => setLevel(e.target.value)} className="ion-input mt-1 w-full py-3">
                 {LEVELS.map((l) => (
                   <option key={l} value={l}>
                     {l}
@@ -194,33 +201,33 @@ function JoinInner() {
               </select>
             </label>
           </div>
-          <p className="font-mono text-[10px] leading-relaxed text-ink/65">
+          <p className="font-mono text-[10px] leading-relaxed text-plasma/40">
             Your programme and level decide which notices you see. You can change them later.
           </p>
 
-          <button onClick={start} disabled={busy || !ready} className="brutal-btn w-full">
+          <IonButton onClick={start} disabled={busy || !ready} className="w-full min-h-[50px]">
             {busy ? "Creating…" : "Create my handle →"}
-          </button>
+          </IonButton>
           {msg && (
-            <p className="text-center font-mono text-[11px] text-ink/70" role="status">
+            <p className="text-center font-mono text-[11px] text-plasma/55" role="status">
               {msg}
             </p>
           )}
         </div>
       ) : (
         <div className="mt-6 space-y-3">
-          <div className="brutal-card p-4">
-            <p className="font-mono text-xs leading-6 text-ink/70">{msg}</p>
+          <div className="border border-ion-primary/40 bg-ion-primary/5 p-4">
+            <p className="font-mono text-xs leading-relaxed text-plasma/75">{msg}</p>
           </div>
           {inviter && (
-            <p className="border-[3px] border-ink bg-white px-4 py-3 font-mono text-xs font-bold text-green shadow-brutal-sm">
+            <p className="border border-ion-secondary/40 bg-ion-secondary/10 px-4 py-3 font-mono text-[11px] text-ion-secondary">
               +0.5 $PHY queued for @{inviter} on your first win.
             </p>
           )}
-          <a href="/app/mining" className="brutal-btn brutal-btn--coral w-full">
+          <a href="/app/mining" className="ion-btn w-full min-h-[48px]">
             Seal your first block →
           </a>
-          <a href="/app" className="brutal-btn brutal-btn--white w-full">
+          <a href="/app" className="ion-btn ion-btn--secondary w-full min-h-[48px]">
             See what moved
           </a>
         </div>
@@ -234,7 +241,7 @@ export default function JoinPage() {
     <Suspense
       fallback={
         <main className="mx-auto max-w-md px-6 py-16 text-center">
-          <p className="font-mono text-xs text-ink/65">Loading…</p>
+          <p className="font-mono text-xs text-plasma/45">Loading…</p>
         </main>
       }
     >

@@ -48,7 +48,6 @@ export default function QuizPost({
 
   const close = useCallback(() => {
     setOpen(false);
-    // keep selections for quick retry, but clear msg
     setMsg("");
   }, []);
 
@@ -110,13 +109,9 @@ export default function QuizPost({
         setMsg("That notice already exists.");
         return;
       }
-      // Mining outcome surfaces only from the timetable response `mining` field (if present).
-      // Client never fires the mining route directly.
       const mine = j.mining || null;
       setMsg(mine ? `Posted — awaiting votes (server ticket via ${mine.via || "auto"}, round ${mine.round || "—"}).` : "Posted — awaiting votes.");
       setCourse("");
-      // keep hall/period so posting another is one tap less — but reset to step 1 if user wants fresh
-      // auto-close after brief success so feed updates feel instant
       onPosted?.();
       setTimeout(() => {
         setOpen(false);
@@ -130,10 +125,8 @@ export default function QuizPost({
   }
 
   const pct = step === 1 ? 33 : step === 2 ? 66 : 100;
-  const hint =
-    step === 1 ? "Which hall moved?" : step === 2 ? "When?" : "What course?";
+  const hint = step === 1 ? "Which hall moved?" : step === 2 ? "When?" : "What course?";
 
-  // closed pill — one-glance, lightweight
   if (!open) {
     return (
       <button
@@ -141,129 +134,112 @@ export default function QuizPost({
           setOpen(true);
           reset();
         }}
-        className={
-          variant === "board"
-            ? "inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-[13px] font-bold text-white shadow hover:bg-accent/90"
-            : "rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white shadow hover:bg-accent/90"
-        }
+        className={`ion-btn min-h-[44px] ${variant === "board" ? "w-full" : ""}`}
       >
-        <span className="grid h-6 w-6 place-items-center rounded-full bg-white/20 text-[12px]">✎</span>
         {variant === "board" ? "Post a slip" : "+ Post"}
       </button>
     );
   }
 
   return (
-    <div
-      className={
-        variant === "board"
-          ? "rounded-2xl border border-sky/30 bg-paper p-3 sm:p-4"
-          : "rounded-2xl border border-sky/30 bg-white p-4 shadow-sm"
-      }
-    >
+    <div className="border border-ion-primary/40 bg-void-lattice/80 p-4">
       {/* progress */}
       <div className="flex items-center justify-between gap-2">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink/65">
+        <p className="font-mono text-[10px] tracking-[0.06em] text-plasma/50">
           {step}/3 · {hint}
         </p>
         <button
           onClick={close}
           aria-label="Close"
-          className="rounded-full bg-ink/5 px-2 py-1 font-mono text-[10px] font-bold text-ink/60 hover:bg-ink/10"
+          className="border border-wire px-2 py-1 font-mono text-[10px] text-plasma/50 transition-colors hover:border-ion-primary/40 hover:text-plasma"
         >
           ✕
         </button>
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sky/15">
+      <div className="mt-2 h-1 overflow-hidden bg-wire">
         <div
-          className="h-full rounded-full bg-accent transition-all duration-300"
+          className="h-full bg-ion-primary transition-all duration-300"
           style={{ width: `${pct}%` }}
           aria-hidden
         />
       </div>
 
-      {/* Step 1: hall pills — one tap, no keyboard */}
+      {/* Step 1 */}
       {step === 1 && (
         <div className="mt-3">
-          <p className="font-display text-[15px] font-black leading-tight">Which hall moved?</p>
-          <p className="mt-1 font-mono text-[11px] text-ink/65">Tap one — prompt is the interface.</p>
+          <p className="font-display text-[15px] leading-tight text-plasma">Which hall moved?</p>
+          <p className="mt-1 font-mono text-[11px] text-plasma/45">Tap one — prompt is the interface.</p>
           <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
             {HALLS.map((b) => (
               <button
                 key={b.id}
                 onClick={() => pickHall(b.code)}
                 aria-pressed={hall === b.code}
-                className={`rounded-2xl border px-2 py-3 text-center transition ${
+                className={`border px-2 py-3 text-center transition ${
                   hall === b.code
-                    ? "border-accent bg-accent text-white shadow"
-                    : "border-sky/20 bg-white hover:border-accent/40 hover:bg-sky/5"
+                    ? "border-ion-primary bg-ion-primary/15 text-ion-primary"
+                    : "border-wire bg-void hover:border-ion-primary/40 hover:bg-ion-primary/5"
                 }`}
-                style={{ borderLeftWidth: hall === b.code ? 2 : 1 }}
               >
                 <span className="block text-[16px]" aria-hidden>
                   {b.icon}
                 </span>
-                <span className="mt-1 block font-mono text-[11px] font-black tracking-wide">{b.code}</span>
-                <span className="block font-mono text-[9px] leading-none opacity-60">{b.label}</span>
+                <span className="mt-1 block font-mono text-[11px] text-plasma">{b.code}</span>
+                <span className="block font-mono text-[9px] leading-none text-plasma/45">{b.label}</span>
               </button>
             ))}
           </div>
-          <p className="mt-2 font-mono text-[10px] text-ink/60">6 halls · from BUILDINGS (ANAT → COMM MED). No typing yet.</p>
         </div>
       )}
 
-      {/* Step 2: period pills */}
+      {/* Step 2 */}
       {step === 2 && (
         <div className="mt-3">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-1 font-mono text-[11px] font-bold text-accent">
+            <span className="border border-ion-primary/40 bg-ion-primary/5 px-2 py-0.5 font-mono text-[11px] text-ion-primary">
               {hall} ✓
             </span>
-            <button onClick={() => setStep(1)} className="font-mono text-[11px] font-bold text-ink/60 hover:text-ink">
+            <button onClick={() => setStep(1)} className="font-mono text-[11px] text-plasma/50 hover:text-plasma">
               ← back
             </button>
           </div>
-          <p className="mt-3 font-display text-[15px] font-black leading-tight">When?</p>
-          <p className="mt-1 font-mono text-[11px] text-ink/65">Pick the period — one tap.</p>
+          <p className="mt-3 font-display text-[15px] leading-tight text-plasma">When?</p>
+          <p className="mt-1 font-mono text-[11px] text-plasma/45">Pick the period — one tap.</p>
           <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
             {TIMES.map((t) => (
               <button
                 key={t}
                 onClick={() => pickPeriod(t)}
                 aria-pressed={period === t}
-                className={`rounded-2xl border px-3 py-3 font-mono text-sm font-black tabular-nums transition ${
+                className={`border px-3 py-3 font-mono text-sm tabular-nums transition ${
                   period === t
-                    ? "border-accent bg-accent text-white shadow"
-                    : "border-sky/20 bg-white hover:border-accent/40 hover:bg-sky/5"
+                    ? "border-ion-primary bg-ion-primary/15 text-ion-primary"
+                    : "border-wire bg-void text-plasma/80 hover:border-ion-primary/40 hover:bg-ion-primary/5"
                 }`}
               >
                 {t}
               </button>
             ))}
           </div>
-          <p className="mt-2 font-mono text-[10px] text-ink/60">From PERIODS · no keyboard yet.</p>
         </div>
       )}
 
-      {/* Step 3: course free text + confirm */}
+      {/* Step 3 */}
       {step === 3 && (
         <div className="mt-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-1 font-mono text-[11px] font-bold text-accent">
+            <span className="border border-ion-primary/40 bg-ion-primary/5 px-2 py-0.5 font-mono text-[11px] text-ion-primary">
               {hall} ✓
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-1 font-mono text-[11px] font-bold text-accent">
+            <span className="border border-ion-primary/40 bg-ion-primary/5 px-2 py-0.5 font-mono text-[11px] text-ion-primary">
               {period} ✓
             </span>
-            <button
-              onClick={() => setStep(2)}
-              className="font-mono text-[11px] font-bold text-ink/60 hover:text-ink"
-            >
+            <button onClick={() => setStep(2)} className="font-mono text-[11px] text-plasma/50 hover:text-plasma">
               ← back
             </button>
           </div>
-          <p className="mt-3 font-display text-[15px] font-black leading-tight">What course?</p>
-          <p className="mt-1 font-mono text-[11px] text-ink/65">One field only — keyboard appears here. Then confirm.</p>
+          <p className="mt-3 font-display text-[15px] leading-tight text-plasma">What course?</p>
+          <p className="mt-1 font-mono text-[11px] text-plasma/45">One field only — then confirm.</p>
           <input
             value={course}
             onChange={(e) => setCourse(e.target.value)}
@@ -272,22 +248,22 @@ export default function QuizPost({
             }}
             placeholder="e.g. Physiology lecture — Hall B → Hall C"
             autoFocus
-            className="mt-3 w-full rounded-xl border border-sky/25 bg-white px-3 py-3 text-sm outline-none placeholder:text-ink/30 focus:border-accent/40 focus:ring-2 focus:ring-accent/15"
+            className="ion-input mt-3 w-full"
             maxLength={200}
           />
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] text-ink/60">{course.trim().length}/200</span>
-            <span className="font-mono text-[10px] text-ink/60">posts to /api/timetable · awaits votes</span>
+          <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[10px] text-plasma/40">
+            <span>{course.trim().length}/200</span>
+            <span>Posts to the feed · awaits votes</span>
           </div>
           <div className="mt-3 flex items-center gap-2">
             <button
               onClick={submit}
               disabled={busy || !course.trim()}
-              className="rounded-full bg-ink px-5 py-2.5 text-sm font-black text-white hover:bg-accent disabled:opacity-40"
+              className="ion-btn min-h-[44px]"
             >
               {busy ? "Pinning…" : "Confirm & pin"}
             </button>
-            <button onClick={close} className="text-sm font-semibold text-ink/65 hover:text-ink">
+            <button onClick={close} className="px-2 font-mono text-[11px] text-plasma/50 hover:text-plasma">
               Cancel
             </button>
           </div>
@@ -299,13 +275,13 @@ export default function QuizPost({
         {[1, 2, 3].map((n) => (
           <span
             key={n}
-            className={`h-1.5 rounded-full transition-all ${step === n ? "w-6 bg-accent" : n < step ? "w-3 bg-accent/40" : "w-3 bg-sky/20"}`}
+            className={`h-1 transition-all ${step === n ? "w-6 bg-ion-primary" : n < step ? "w-3 bg-ion-primary/40" : "w-3 bg-wire"}`}
           />
         ))}
       </div>
 
       {msg && (
-        <p className="mt-3 rounded-xl border border-sky/20 bg-white px-3 py-2 font-mono text-[11px] leading-relaxed text-ink/70" role="status" aria-live="polite">
+        <p className="mt-3 border border-wire bg-void px-3 py-2 font-mono text-[11px] leading-relaxed text-plasma/60" role="status" aria-live="polite">
           {msg}
         </p>
       )}

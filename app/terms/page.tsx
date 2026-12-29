@@ -17,7 +17,7 @@ export default function TermsPage() {
         name is used anywhere in the product.
       </p>
 
-      <section className="mt-10 border-t-[3px] border-ink/20 pb-8">
+      <section className="mt-10 border-t border-wire pb-8">
         <h2 className="font-display text-xl font-black mb-3">1. Advisory, unofficial use</h2>
         <p className="text-[15px] leading-7 text-ink/70 mb-3">
           PHYSI lets you post a venue or timetable change and have coursemates confirm it by weighted quorum. Confirmed
@@ -28,7 +28,7 @@ export default function TermsPage() {
         </p>
       </section>
 
-      <section className="mt-10 border-t-[3px] border-ink/20 pb-8">
+      <section className="mt-10 border-t border-wire pb-8">
         <h2 className="font-display text-xl font-black mb-3">2. Handles and sessions</h2>
         <p className="text-[15px] leading-7 text-ink/70 mb-3">
           You create a pseudonymous handle (lowercase, must include an underscore and a digit, e.g. alex_02) and set a
@@ -39,7 +39,7 @@ export default function TermsPage() {
         </p>
       </section>
 
-      <section className="mt-10 border-t-[3px] border-ink/20 pb-8">
+      <section className="mt-10 border-t border-wire pb-8">
         <h2 className="font-display text-xl font-black mb-3">3. Confirmation, blocks, and truth</h2>
         <p className="text-[15px] leading-7 text-ink/70 mb-3">
           A posted slip starts pending. Coursemates cast weighted yes/no votes; when the required weight is reached, the
@@ -50,7 +50,7 @@ export default function TermsPage() {
         </p>
       </section>
 
-      <section className="mt-10 border-t-[3px] border-ink/20 pb-8">
+      <section className="mt-10 border-t border-wire pb-8">
         <h2 className="font-display text-xl font-black mb-3">4. $PHY rewards</h2>
         <p className="text-[15px] leading-7 text-ink/70 mb-3">
           If your ticket is lowest when a round closes and reward eligibility is met, that round pays <strong>1 $PHY</strong>
@@ -61,7 +61,7 @@ export default function TermsPage() {
         </p>
       </section>
 
-      <section className="mt-10 border-t-[3px] border-ink/20 pb-8">
+      <section className="mt-10 border-t border-wire pb-8">
         <h2 className="font-display text-xl font-black mb-3">5. Sending $PHY (transfers)</h2>
         <p className="text-[15px] leading-7 text-ink/70 mb-3">
           Transfers require an authenticated sender and a valid recipient handle; you cannot send to yourself. The server
@@ -72,7 +72,7 @@ export default function TermsPage() {
         </p>
       </section>
 
-      <section className="mt-10 border-t-[3px] border-ink/20 pb-8">
+      <section className="mt-10 border-t border-wire pb-8">
         <h2 className="font-display text-xl font-black mb-3">6. What $PHY is not</h2>
         <p className="text-[15px] leading-7 text-ink/70 mb-3">
           $PHY is experimental campus credit. It has no naira or fiat backing, no guaranteed market value, no trading
@@ -82,7 +82,7 @@ export default function TermsPage() {
         </p>
       </section>
 
-      <section className="mt-10 border-t-[3px] border-ink/20 pb-8">
+      <section className="mt-10 border-t border-wire pb-8">
         <h2 className="font-display text-xl font-black mb-3">7. Data and deletion</h2>
         <p className="text-[15px] leading-7 text-ink/70 mb-3">
           PHYSI does not promise to delete everything. Persistence and backups are operational; removal or deletion
@@ -92,7 +92,7 @@ export default function TermsPage() {
         </p>
       </section>
 
-      <section className="mt-10 border-t-[3px] border-ink/20 pb-8">
+      <section className="mt-10 border-t border-wire pb-8">
         <h2 className="font-display text-xl font-black mb-3">8. PhysiChain technical boundary</h2>
         <p className="text-[15px] leading-7 text-ink/70 mb-3">
           PHYSI runs on the canonical physicoin-v3 database. There is no v2 data migration, no service worker, and no
@@ -102,7 +102,7 @@ export default function TermsPage() {
         </p>
       </section>
 
-      <section className="mt-10 border-t-[3px] border-ink/20 pb-8">
+      <section className="mt-10 border-t border-wire pb-8">
         <h2 className="font-display text-xl font-black mb-3">9. Questions and support</h2>
         <p className="text-[15px] leading-7 text-ink/70 mb-3">
           Report issues or ask questions through the product's current support channel. PHYSI does not publish a support
@@ -110,7 +110,7 @@ export default function TermsPage() {
         </p>
       </section>
 
-      <p className="mt-12 font-mono text-[11px] uppercase tracking-[0.14em] text-ink/55">
+      <p className="mt-12 font-mono text-[11px] tracking-[0.03em] text-plasma/40">
         PHYSI · advisory, not official university communication · $PHY has no cash value
       </p>
     </div>

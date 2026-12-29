@@ -1,7 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { WireBox } from "@/components/ui-test/WireBox";
+import { IonButton } from "@/components/ui-test/IonButton";
+import { DataReadout } from "@/components/ui-test/DataReadout";
 
 type LiveEvent = {
   id: string;
@@ -65,8 +68,6 @@ export default function LiveVote({
       });
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.ok !== false) {
-        // j.promoted === true means weighted quorum was reached: the change is
-        // confirmed and can enter a later mined block. Show that moment.
         if (j.promoted) {
           setSealed(true);
           setTimeout(() => router.refresh(), 3500);
@@ -86,93 +87,85 @@ export default function LiveVote({
 
   if (sealed) {
     return (
-      <div className="brutal-card brutal-card--lime seal-pop mt-5 p-6 text-center">
-        <div className="mx-auto grid h-20 w-20 place-items-center border-[3px] border-ink bg-white font-display text-[46px] leading-none shadow-brutal-sm">
-          ✓
+      <WireBox label="Event State" tag="Sealed" glow="secondary" className="mt-6 text-center py-10">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-ion-primary/20 bg-ion-primary/5 text-ion-primary shadow-[0_0_20px_rgba(0,240,255,0.2)]">
+          <span className="text-3xl font-display">✓</span>
         </div>
-        <p className="mt-5 font-display text-[42px] leading-none">SEALED.</p>
-        <p className="mx-auto mt-3 max-w-[32ch] text-sm leading-6 text-ink/70">
-          Quorum reached on <span className="font-bold">{event.venue}</span>. This change is confirmed and can enter a
-          later mined block.
+        <h2 className="font-display text-3xl tracking-tight text-plasma">Sealed.</h2>
+        <p className="mx-auto mt-3 max-w-[32ch] font-mono text-xs tracking-[0.02em] text-plasma/50">
+          Quorum reached on <span className="text-ion-primary">{event.venue}</span>.
         </p>
-        <a href="/live" className="brutal-btn brutal-btn--ink mt-5">
-          watch it land on the chain →
-        </a>
-        <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.12em] text-ink/65">
-          {roundNumber != null ? `block #${roundNumber} is open` : "back to the feed…"}
-        </p>
-      </div>
+        <button 
+          onClick={() => router.push('/live')}
+          className="ion-btn mt-6 w-full"
+        >
+          Watch it land →
+        </button>
+      </WireBox>
     );
   }
 
   return (
-    <div className="brutal-card mt-5 p-5">
-      <p className="font-display break-words text-[30px] leading-[0.95]">{event.venue}</p>
-      <p className="mt-2 text-sm font-bold">{event.title}</p>
-      <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.08em] text-ink/65">
-        {String(event.event_date).slice(0, 10)} · {String(event.event_time).slice(0, 5)} ·{" "}
-        {event.severity ? String(event.severity) : "advisory"}
-      </p>
-
-      <div className="mt-5">
-        <div className="flex items-end justify-between gap-2">
-          <span className="kicker">agreed</span>
-          <span className="font-mono text-sm font-bold tabular-nums">
-            {yes}/{required} <span className="font-normal text-ink/65">weight</span>
-          </span>
+    <WireBox label="Active Advisory" tag={done ? "Confirmed" : "Pending"} glow={done ? "secondary" : "primary"} className="mt-6 p-0">
+      <div className="p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-display break-words text-2xl leading-tight text-plasma">{event.venue}</p>
+            <p className="mt-1 truncate font-mono text-[11px] tracking-[0.02em] text-plasma/50">{event.title}</p>
+          </div>
+          <div className={`shrink-0 border px-2 py-1 font-mono text-[10px] ${
+            done ? "border-ion-primary/30 bg-ion-primary/10 text-ion-primary" : "border-ion-secondary/30 bg-ion-secondary/10 text-ion-secondary"
+          }`}>
+            {done ? "Verified" : "Pending"}
+          </div>
         </div>
-        <div
-          className="mt-2 h-5 border-[3px] border-ink bg-white"
-          role="progressbar"
-          aria-valuenow={pct}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={`${yes} of ${required} weight for quorum`}
-        >
-          <div className={`h-full ${done ? "bg-lime" : "bg-blue"}`} style={{ width: `${pct}%` }} />
+
+        <div className="mt-6 space-y-4">
+          <div className="flex items-end justify-between">
+            <DataReadout label="Weight" value={yes} unit={`/${required}`} tone="primary" />
+            <span className="font-mono text-[10px] tracking-[0.04em] text-plasma/35">
+              {pct}% Quorum
+            </span>
+          </div>
+          
+          <div className="relative h-1 w-full overflow-hidden bg-wire">
+            <div 
+              className={`h-full transition-all duration-700 ease-out ${done ? "bg-ion-primary" : "bg-ion-secondary"}`} 
+              style={{ width: `${pct}%` }} 
+            />
+          </div>
         </div>
-        <p className="mt-2 font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-ink/55">
-          {done
-            ? tally.status === "verified"
-              ? "✓ confirmed · already in a verified block"
-              : "✓ confirmed · awaiting block"
-            : `${Math.max(0, required - yes)} weight for quorum`}
-        </p>
+
+        {!done ? (
+          <div className="mt-8 flex gap-3">
+            <IonButton 
+              className="flex-1" 
+              onClick={() => vote("YES")} 
+              disabled={busy !== null}
+            >
+              {busy === "YES" ? "..." : "YES"}
+            </IonButton>
+            <IonButton 
+              tone="secondary" 
+              className="flex-1" 
+              onClick={() => vote("NO")} 
+              disabled={busy !== null}
+            >
+              {busy === "NO" ? "..." : "NO"}
+            </IonButton>
+          </div>
+        ) : (
+          <div className="mt-4 py-2 text-center font-mono text-[10px] tracking-[0.06em] text-ion-primary animate-pulse">
+            Change confirmed. Awaiting block seal.
+          </div>
+        )}
+
+        {msg && (
+          <div className="mt-4 py-2 text-center font-mono text-[10px] tracking-[0.06em] text-ion-secondary animate-flicker">
+            {msg}
+          </div>
+        )}
       </div>
-
-      <div className="mt-5 flex gap-2">
-        <button
-          type="button"
-          onClick={() => vote("YES")}
-          disabled={busy !== null || done}
-          className="brutal-btn flex-1"
-        >
-          {busy === "YES" ? "…" : "✓ Yes"}
-        </button>
-        <button
-          type="button"
-          onClick={() => vote("NO")}
-          disabled={busy !== null}
-          className="brutal-btn brutal-btn--white flex-1"
-        >
-          {busy === "NO" ? "…" : "✕ No"}
-        </button>
-      </div>
-
-      {msg && (
-        <p
-          className="mt-3 border-[3px] border-ink bg-paper-2 px-3 py-2 text-center text-sm font-bold"
-          role="status"
-        >
-          {msg}
-        </p>
-      )}
-
-      <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.1em] text-ink/65">
-        {roundNumber != null
-          ? `block #${roundNumber} is open — a confirmed change can enter it`
-          : "the chain is catching up"}
-      </p>
-    </div>
+    </WireBox>
   );
 }

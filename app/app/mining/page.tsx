@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { WireBox } from "@/components/ui-test/WireBox";
+import { DataReadout } from "@/components/ui-test/DataReadout";
+import { IonButton } from "@/components/ui-test/IonButton";
 
 type Round = {
   round: number;
@@ -33,6 +36,9 @@ function maxScoreForOrder(n: number): number {
 function barCap(order: number): number {
   return Math.max(8, Math.floor(maxScoreForOrder(order) / 6));
 }
+
+const RING_R = 54;
+const RING_C = 2 * Math.PI * RING_R;
 
 export default function MiningPage() {
   const [uid, setUid] = useState<string | null>(null);
@@ -140,7 +146,7 @@ export default function MiningPage() {
   async function mine() {
     if (!uid || !session) {
       setMsgKind("error");
-      setMessage("Unlock your wallet on Profile first — we need your session to prove it’s you.");
+      setMessage("Unlock your wallet on Profile first — we need your session to prove it's you.");
       return;
     }
     if (submits >= 25) {
@@ -190,192 +196,201 @@ export default function MiningPage() {
   const seconds = String(secondsLeft % 60).padStart(2, "0");
   const canMine = Boolean(uid && session && round && !busy && submits < 25);
   const barPct = round ? Math.min(100, Math.max(6, Math.round((1 - round.difficulty / barCap(round.lattice_order)) * 100))) : 0;
+  const ringPct = Math.min(1, Math.max(0, secondsLeft / 120));
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
-      <main className="mx-auto max-w-[1120px] px-4 pb-10 pt-6 sm:px-6 sm:pt-8">
-        {/* advanced view banner — primary is now invisible */}
-        <div className="rounded-2xl border border-ink/10 bg-paper-2 px-4 py-3">
-          <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-ink/70">Mining happens by itself</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-ink/70">
-            When you post a venue change on the{" "}
-            <a href="/app/board" className="font-bold underline">
-              Board
-            </a>
-            , we grind your ticket in the background. This page is the manual dial — one tap, one ticket, lowest wins.
-          </p>
-        </div>
-        {/* eyebrow + title — human language, no lattice/nonce */}
-        <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="min-h-screen">
+      <main className="mx-auto max-w-[1120px] px-4 pb-20 pt-4 sm:px-6">
+        {/* Title — quiet */}
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-brick">One tap · one ticket · lowest wins</p>
-            <h1 className="font-display mt-1 text-[34px] font-black leading-none tracking-tight sm:text-[40px]">
-              Mine <span className="font-normal text-ink/35">· Round {loading ? "…" : round ? round.round : "—"}</span>
+            <p className="kicker text-ion-primary">Mining</p>
+            <h1 className="mt-1 font-display text-4xl leading-none tracking-tight text-plasma">
+              One tap. <span className="text-plasma/40">Lowest wins.</span>
             </h1>
-            <p className="mt-2 max-w-[560px] text-[14px] leading-relaxed text-ink/60">
-              Tap once — we grind 64 tickets behind the scenes and keep your best. <span className="font-semibold text-ink/80">Lower ticket wins</span> when the round closes. Prefer invisible? Just post on Board.
-            </p>
           </div>
+          <IonButton tone="secondary" onClick={() => routerRefresh()} className="min-h-[40px]">
+            Sync
+          </IonButton>
         </div>
 
-        {/* ONE-GLANCE DASHBOARD — all six fields above the fold, no scroll needed */}
-        <section className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-3">
-          <div className="slip rounded-2xl p-5">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Round</p>
-            <p className="font-display mt-1 text-3xl font-black tabular-nums">{loading ? "…" : round ? `#${round.round}` : "—"}</p>
-            <p className="mt-1 font-mono text-[11px] text-ink/65">{round?.status === "open" ? "● Live" : loading ? "Syncing…" : "Closed"}</p>
-          </div>
-          <div className="slip rounded-2xl p-5">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Ends in</p>
-            <p className={`font-display mt-1 text-3xl font-black tabular-nums ${secondsLeft <= 15 ? "text-brick" : "text-ink"}`}>
-              {minutes}:{seconds}
-            </p>
-            <p className="mt-1 font-mono text-[11px] text-ink/65">{secondsLeft <= 15 ? "Closing — tap now" : `${submits}/25 entries used`}</p>
-          </div>
-          <div className="slip rounded-2xl p-5">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Bar to beat</p>
-            <p className="font-display mt-1 text-2xl font-black tabular-nums">{round ? round.difficulty : "—"}</p>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10">
-              <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${barPct}%` }} />
-            </div>
-            <p className="mt-1 font-mono text-[10px] leading-none text-ink/65">Lower ticket wins — bar sets entry bar</p>
-          </div>
-          <div className="slip rounded-2xl p-5">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Your ticket</p>
-            <p className="mt-1 truncate font-mono text-[13px] font-bold tabular-nums" title={yourTicket || undefined}>
-              {yourTicket ? `0x${shortHex(yourTicket, 18)}` : "— no entry yet"}
-            </p>
-            <p className="mt-1 font-mono text-[11px] text-ink/65">{yourTicket ? "Lowest wins — tap to improve" : "Tap Mine to deal one"}</p>
-          </div>
-          <div className="slip rounded-2xl p-5">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Leader ticket</p>
-            <p className="mt-1 truncate font-mono text-[13px] font-bold tabular-nums" title={round?.leader?.ticket || undefined}>
-              {round?.leader?.ticket ? `0x${shortHex(round.leader.ticket, 18)}` : "— be first"}
-            </p>
-            <p className="mt-1 font-mono text-[11px] text-ink/65">{round?.leader ? "Current best — beat it" : "No leader yet"}</p>
-          </div>
-          <div className="slip rounded-2xl p-5">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-ink/65">Last round code</p>
-            <p className="mt-1 truncate font-mono text-[12px] font-bold tabular-nums" title={round?.prev_hash || undefined}>
-              {round?.prev_hash ? shortHex(round.prev_hash, 22) : "GENESIS"}
-            </p>
-            <p className="mt-1 font-mono text-[11px] leading-none text-ink/65">Chain of winners — verifiable</p>
-          </div>
-        </section>
-
-        {/* Reward truth — no XP, streak, difficulty, bar, or session bonus changes payout */}
-        <section className="mt-6 rounded-[20px] slip p-5 sm:p-6 shadow-sm">
-          <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-ink/65">Reward · this round</p>
-          <p className="font-display mt-1 text-[15px] font-black leading-snug tracking-tight">
-            If your ticket is lowest and reward eligibility is met, this round pays{" "}
-            <span className="font-bold text-ink">1 $PHY</span> to your handle. Wallet balance is capped at{" "}
-            <span className="font-bold text-ink">10,000 $PHY</span>; a capped wallet does not receive additional balance.
-          </p>
-          <p className="mt-2 font-mono text-[11px] leading-relaxed text-ink/60">
-            If you were invited, your inviter receives a separate <span className="font-bold text-ink">0.5 $PHY first-win reward</span> when actually paid.{" "}
-            No XP, streak, difficulty, bar, or session bonus changes payout. Submitting a ticket does not mean you won.
-          </p>
-        </section>
-
-        {/* ACTION — Duo gamification: bounce + juice + XP + streak protection */}
-        <section className={`slip mt-6 rounded-[20px] p-6 sm:p-7 ${bounce ? "mine-bounce" : ""}`}>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="font-display text-[18px] font-black tracking-tight">Tap to mine</p>
-              <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
-                We deal 64 behind the tap and keep your best. Lowest ticket at close takes the round.
+        {/* Visual hero: countdown ring + action */}
+        <section className={`mt-6 grid gap-4 lg:grid-cols-[320px_1fr] ${bounce ? "mine-bounce" : ""}`}>
+          <WireBox label={`Round ${loading ? "…" : round ? `#${round.round}` : "—"}`} tag={round?.status === "open" ? "Live" : loading ? "Syncing" : "Closed"} glow="primary" className="p-0">
+            <div className="relative flex flex-col items-center justify-center px-5 pb-5 pt-4">
+              <div className="relative h-[150px] w-[150px]">
+                <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90" aria-hidden="true">
+                  <circle cx="70" cy="70" r={RING_R} fill="none" stroke="rgba(27,38,53,0.9)" strokeWidth="2" />
+                  <circle
+                    cx="70"
+                    cy="70"
+                    r={RING_R}
+                    fill="none"
+                    stroke={secondsLeft <= 15 ? "#7000FF" : "#00F0FF"}
+                    strokeWidth="2"
+                    strokeLinecap="butt"
+                    strokeDasharray={`${RING_C}`}
+                    strokeDashoffset={`${RING_C * (1 - ringPct)}`}
+                    className="transition-all duration-1000 ease-linear"
+                    style={{ filter: secondsLeft <= 15 ? "drop-shadow(0 0 6px rgba(112,0,255,0.6))" : "drop-shadow(0 0 6px rgba(0,240,255,0.5))" }}
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="font-mono text-3xl font-bold tabular-nums leading-none text-plasma">
+                    {minutes}:{seconds}
+                  </span>
+                  <span className="mt-2 font-mono text-[10px] tracking-[0.12em] text-plasma/40">
+                    {submits}/25 entries
+                  </span>
+                </div>
+              </div>
+              <p className="mt-4 text-center font-mono text-[10px] leading-relaxed tracking-[0.06em] text-plasma/40">
+                {secondsLeft <= 15 ? "Closing — tap now" : "Lower ticket wins at close"}
               </p>
             </div>
-            <div className="shrink-0 sm:w-[340px]">
-              {!uid ? (
-                <a href="/join" className="flex w-full items-center justify-center gap-3 rounded-full bg-ink px-6 py-4 text-[15px] font-black text-white transition hover:bg-accent hover:shadow-lg active:scale-[0.98]">
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-white/15 text-sm">⛏</span>
-                  Create a handle to mine
-                  <span aria-hidden>→</span>
-                </a>
-              ) : !session ? (
-                <a href="/app/profile" className="flex w-full items-center justify-center gap-3 rounded-full bg-ink px-6 py-4 text-[15px] font-black text-white transition hover:bg-accent hover:shadow-lg active:scale-[0.98]">
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-white/15 text-sm">🔑</span>
-                  Unlock your wallet
-                  <span aria-hidden>→</span>
-                </a>
-              ) : (
-                <button
-                  onClick={mine}
-                  disabled={!canMine}
-                  aria-busy={mineState === "working"}
-                  className={`flex w-full items-center justify-center gap-3 rounded-full px-6 py-4 text-[15px] font-black transition ${canMine ? "bg-ink text-white hover:bg-accent hover:shadow-lg active:scale-[0.98]" : "cursor-not-allowed bg-ink/10 text-ink/60"}`}
-                >
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-white/15 text-sm">⛏</span>
-                  {busy ? "Dealing…" : loading ? "Syncing…" : submits >= 25 ? "Cap reached (25/25)" : "Mine this round"}
-                  <span aria-hidden>→</span>
-                </button>
-              )}
-              <p className="mt-2 text-center font-mono text-[11px] text-ink/65">
-                {handle ? `@${handle}` : "No handle yet"} · {submits}/25 entries · 1 $PHY reward
-              </p>
+          </WireBox>
+
+          <WireBox label="Action" tag={handle ? `@${handle}` : "No handle"} glow="primary" className="p-0">
+            <div className="flex h-full flex-col justify-between gap-4 p-5">
+              <div>
+                <p className="text-sm leading-relaxed text-plasma/70">
+                  We deal 64 tickets behind the tap and keep your best.{" "}
+                  <span className="text-plasma">Lower ticket wins</span> when the round closes.
+                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-4">
+                  <DataReadout label="Your ticket" value={yourTicket ? `0x${shortHex(yourTicket, 14)}` : "—"} tone="primary" />
+                  <DataReadout label="Leader" value={round?.leader?.ticket ? `0x${shortHex(round.leader.ticket, 14)}` : "—"} tone="plasma" />
+                </div>
+              </div>
+
+              <div>
+                {!uid ? (
+                  <a href="/join" className="ion-btn w-full min-h-[52px] text-[13px]">
+                    Create a handle to mine
+                  </a>
+                ) : !session ? (
+                  <a href="/app/profile" className="ion-btn w-full min-h-[52px] text-[13px]">
+                    Unlock your wallet
+                  </a>
+                ) : (
+                  <IonButton
+                    onClick={mine}
+                    disabled={!canMine}
+                    className={`w-full min-h-[52px] text-[13px] ${mineState === "success" ? "" : ""}`}
+                  >
+                    {busy ? "Dealing…" : loading ? "Syncing…" : submits >= 25 ? "Cap reached (25/25)" : "Mine this round"}
+                  </IonButton>
+                )}
+                <p className="mt-2 text-center font-mono text-[10px] tracking-[0.08em] text-plasma/40">
+                  {handle ? `@${handle}` : "No handle yet"} · {submits}/25 entries · 1 $PHY reward
+                </p>
+              </div>
             </div>
-          </div>
-          {/* status — clear BAD_PROOF / TOO_WEAK handling */}
-          <div
-            className={`mt-4 rounded-xl border px-3 py-2.5 font-mono text-[12px] leading-relaxed ${msgKind === "success" ? "border-[#b8f345]/40 bg-[#b8f345]/10 text-[#b8f345]" : msgKind === "error" ? "border-brick/20 bg-brick/5 text-brick" : "border-sky/20 bg-sky/5 text-ink/60"}`}
-            aria-live="polite"
-          >
-            {message || (round ? "Ready — one tap enters you. Lowest ticket at close takes the coin." : "Syncing the round…")}
-            {mineState === "success" && (
-              <a href="/live" className="mt-2 block font-bold underline">
-                watch it land on the chain →
-              </a>
+          </WireBox>
+        </section>
+
+        {/* Message */}
+        <div
+          className={`mt-4 border px-4 py-3 font-mono text-[11px] leading-relaxed ${
+            msgKind === "success"
+              ? "border-ion-primary/40 bg-ion-primary/5 text-ion-primary"
+              : msgKind === "error"
+                ? "border-ion-secondary/40 bg-ion-secondary/5 text-ion-secondary"
+                : "border-wire text-plasma/50"
+          }`}
+          aria-live="polite"
+        >
+          {message || (round ? "Ready — one tap enters you. Lowest ticket at close takes the coin." : "Syncing the round…")}
+          {mineState === "success" && (
+            <a href="/live" className="mt-2 block text-ion-primary underline">
+              watch it land on the chain →
+            </a>
+          )}
+        </div>
+        {loadError && (
+          <div className="mt-3 flex items-center justify-between border border-ion-secondary/30 bg-ion-secondary/5 px-4 py-2 font-mono text-[11px] text-ion-secondary">
+            <span>{loadError}</span>
+            {uid && (
+              <button onClick={() => load(uid)} className="underline">
+                Retry
+              </button>
             )}
           </div>
-          {loadError && (
-            <div className="mt-3 flex items-center justify-between rounded-xl border border-brick/20 bg-brick/5 px-3 py-2 font-mono text-xs text-brick">
-              <span>{loadError}</span>
-              {uid && (
-                <button onClick={() => load(uid)} className="font-bold underline">
-                  Retry
-                </button>
-              )}
+        )}
+
+        {/* Readouts — visual-first grid */}
+        <section className="mt-6 grid grid-cols-2 gap-px bg-wire lg:grid-cols-4">
+          <div className="bg-void-lattice/80 p-5">
+            <DataReadout label="Review bar" value={round ? round.difficulty : "—"} tone="primary" />
+            <div className="mt-3 h-1 overflow-hidden bg-wire">
+              <div className="h-full bg-ion-primary transition-all duration-700" style={{ width: `${barPct}%` }} />
             </div>
-          )}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-ink/8 pt-3 font-mono text-[11px] text-ink/65">
-            <span>Lower ticket wins · entries reset every round</span>
-            <span className="tabular-nums">
-              {stats.accepted_proofs} entries · {stats.rounds_won} wins · {Number(stats.total_rewards).toFixed(2)} $PHY earned
-            </span>
+          </div>
+          <div className="bg-void-lattice/80 p-5">
+            <DataReadout label="Balance" value={Number(balance).toFixed(2)} unit="$PHY" tone="plasma" />
+          </div>
+          <div className="bg-void-lattice/80 p-5">
+            <DataReadout label="Entries" value={stats.accepted_proofs} tone="plasma" />
+          </div>
+          <div className="bg-void-lattice/80 p-5">
+            <DataReadout label="Wins" value={stats.rounds_won} tone="secondary" />
           </div>
         </section>
 
-        {/* receipts — below the fold, does not affect one-glance requirement */}
-        <section className="slip mt-6 rounded-2xl p-5 sm:p-6">
+        {/* Chain link */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-wire pb-3">
+          <p className="font-mono text-[10px] tracking-[0.08em] text-plasma/40">
+            Last round code
+          </p>
+          <p className="truncate font-mono text-[11px] text-plasma/70" title={round?.prev_hash || undefined}>
+            {round?.prev_hash ? shortHex(round.prev_hash, 22) : "GENESIS"}
+          </p>
+        </div>
+
+        {/* Reward truth — visual-first, calm */}
+        <section className="mt-6 border-l border-ion-primary/40 pl-4">
+          <p className="font-mono text-[10px] tracking-[0.1em] text-plasma/40">Reward</p>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-plasma/80">
+            Lowest ticket with reward eligibility pays{" "}
+            <span className="text-plasma">1 $PHY</span>. Wallet cap{" "}
+            <span className="text-plasma">10,000 $PHY</span>. Invited wins pay the inviter{" "}
+            <span className="text-plasma">0.5 $PHY</span> when actually paid. No XP, streak, difficulty, bar, or session bonus changes payout. A ticket is not a win.
+          </p>
+        </section>
+
+        {/* Receipts */}
+        <section className="mt-8">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-[18px] font-black tracking-tight">Receipts</h2>
-            <span className="rounded-full bg-ink px-2.5 py-1 font-mono text-[10px] font-bold text-white">{receipts.length} saved</span>
+            <h2 className="font-display text-lg tracking-tight text-plasma">Receipts</h2>
+            <span className="font-mono text-[10px] tracking-[0.08em] text-plasma/40">{receipts.length} saved</span>
           </div>
           {receipts.length ? (
-            <div className="mt-4 divide-y divide-ink/8">
+            <div className="mt-3 divide-y divide-wire border-y border-wire">
               {receipts.map((r, i) => (
-                <div key={`${r.created_at}-${i}`} className="flex items-center justify-between gap-3 py-2.5 font-mono text-xs">
-                  <span className="font-bold text-accent">{r.round ? `R${r.round}` : "CLAIM"}</span>
-                  <span className="hidden text-ink/65 sm:inline">entry {r.nonce} · score {r.score}</span>
-                  <span className="text-ink/65">{new Date(r.created_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
-                  <strong className="text-emerald-700">+{r.reward} $PHY</strong>
+                <div key={`${r.created_at}-${i}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-3 py-2.5 font-mono text-[11px]">
+                  <span className="text-ion-primary">{r.round ? `R${r.round}` : "CLAIM"}</span>
+                  <span className="truncate text-plasma/40">
+                    entry {r.nonce} · score {r.score}
+                  </span>
+                  <span className="text-plasma/70">+{r.reward} $PHY</span>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="mt-3 rounded-xl border border-dashed border-ink/15 bg-paper px-4 py-6 text-center font-mono text-xs text-ink/65">
-              No receipts yet — your first tap that clears the bar lands here.
+            <p className="mt-3 border border-dashed border-wire px-4 py-8 text-center font-mono text-[11px] text-plasma/40">
+              No receipts yet — your first ticket that clears the bar lands here.
             </p>
           )}
         </section>
 
-        <p className="mt-6 text-center font-mono text-[11px] text-ink/65">
+        <p className="mt-8 text-center font-mono text-[10px] tracking-[0.08em] text-plasma/30">
           Every ticket is checked on the server — nothing is trusted from the browser.
         </p>
       </main>
-
-      <style>{`@keyframes mine-bounce{0%{transform:scale(1)}25%{transform:scale(1.015)}50%{transform:scale(0.99)}100%{transform:scale(1)}} .mine-bounce{animation:mine-bounce 560ms cubic-bezier(.2,.8,.2,1)}`}</style>
     </div>
   );
+}
+
+function routerRefresh() {
+  if (typeof window !== "undefined") window.location.reload();
 }
