@@ -4,17 +4,20 @@ import { useEffect, useState } from "react";
 export default function CreatorPage() {
   const [schools, setSchools] = useState<any[]>([]);
   const [disputes, setDisputes] = useState<any[]>([]);
-  const [tab, setTab] = useState<"schools" | "disputes">("schools");
+  const [venues, setVenues] = useState<any[]>([]);
+  const [tab, setTab] = useState<"schools" | "disputes" | "venues">("schools");
   const [msg, setMsg] = useState("");
 
   async function load() {
     try {
-      const [s, d] = await Promise.all([
+      const [s, d, v] = await Promise.all([
         fetch("/api/schools?status=pending").then((r) => r.json()),
         fetch("/api/schools/disputes?status=active").then((r) => r.json()),
+        fetch("/api/venues?status=pending").then((r) => r.json()),
       ]);
       if (s.ok) setSchools(s.schools);
       if (d.ok) setDisputes(d.disputes);
+      if (v.ok) setVenues(v.venues);
     } catch {}
   }
 
@@ -52,84 +55,101 @@ export default function CreatorPage() {
     load();
   }
 
-  return (
-    <div className="mx-auto max-w-2xl px-4 py-6 pb-24">
-      <p className="kicker text-ion-primary">Admin</p>
-      <h1 className="mt-1 font-display text-3xl leading-none tracking-tight text-plasma sm:text-4xl">
-        Schools & disputes<span className="text-ion-secondary">.</span>
-      </h1>
-      <p className="mt-2 font-mono text-[11px] text-plasma/45">
-        {schools.length} pending schools · {disputes.length} active disputes
-      </p>
+  async function reviewVenue(id: string, status: "verified" | "rejected") {
+    let reviewer_id = "";
+    try {
+      reviewer_id = JSON.parse(localStorage.getItem("physi_profile") || "{}")?.id || "";
+    } catch {}
+    const r = await fetch("/api/venues", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id, status, reviewer_id }),
+    });
+    const j = await r.json();
+    setMsg(j.ok ? `${status}` : j.message || "Failed.");
+    load();
+  }
 
-      <div className="mt-4 inline-flex gap-px border border-wire bg-wire">
-        {(["schools", "disputes"] as const).map((t) => (
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-8 pb-24">
+      <h1 className="text-xl font-black">Schools & disputes</h1>
+      <p className="font-mono text-[11px] text-ink/65">
+        {schools.length} pending schools · {disputes.length} active disputes · {venues.length} pending venues
+      </p>
+      <div className="mt-3 flex gap-2">
+        {(["schools", "disputes", "venues"] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`px-4 py-2 font-mono text-[11px] transition-colors ${
-              tab === t ? "bg-ion-primary text-void-bg" : "bg-void-lattice text-plasma/60 hover:text-plasma"
-            }`}
+            className={`rounded-full px-4 py-1.5 text-sm font-bold ${tab === t ? "bg-accent text-white" : "bg-paper-2 border border-sky/30"}`}
           >
             {t}
           </button>
         ))}
       </div>
-      {msg && <p className="mt-2 font-mono text-[11px] text-plasma/50">{msg}</p>}
-
+      {msg && <p className="mt-2 font-mono text-xs text-ink/60">{msg}</p>}
       {tab === "schools" && (
         <div className="mt-4 space-y-2">
           {schools.map((s) => (
-            <div key={s.id} className="flex items-center justify-between gap-3 border border-wire bg-void-lattice/70 p-3.5">
+            <div key={s.id} className="flex items-center justify-between rounded-xl border border-sky/20 bg-paper-2 p-3">
               <div>
-                <p className="text-sm font-semibold text-plasma">{s.name}</p>
-                <p className="font-mono text-[11px] text-plasma/45">{s.department_count} departments</p>
+                <p className="font-bold">{s.name}</p>
+                <p className="font-mono text-[11px] text-ink/65">{s.department_count} departments</p>
               </div>
               <div className="flex gap-2">
-                <button
-                  onClick={() => reviewSchool(s.id, "verified")}
-                  className="min-h-[36px] border border-ion-primary px-3 font-mono text-[11px] text-ion-primary transition-colors hover:bg-ion-primary hover:text-void-bg"
-                >
-                  ✓ Accept
+                <button onClick={() => reviewSchool(s.id, "verified")} className="rounded-full bg-forest px-3 py-1 text-xs font-bold text-white">
+                  ✓
                 </button>
-                <button
-                  onClick={() => reviewSchool(s.id, "rejected")}
-                  className="min-h-[36px] border border-ion-secondary px-3 font-mono text-[11px] text-ion-secondary transition-colors hover:bg-ion-secondary hover:text-plasma"
-                >
-                  ✕ Reject
+                <button onClick={() => reviewSchool(s.id, "rejected")} className="rounded-full border border-brick/30 px-3 py-1 text-xs font-bold text-brick">
+                  ✕
                 </button>
               </div>
             </div>
           ))}
-          {schools.length === 0 && <p className="border border-dashed border-wire px-4 py-6 text-center font-mono text-[11px] text-plasma/40">No pending schools.</p>}
+          {schools.length === 0 && <p className="text-sm text-ink/65">No pending schools.</p>}
         </div>
       )}
       {tab === "disputes" && (
         <div className="mt-4 space-y-2">
           {disputes.map((d) => (
-            <div key={d.id} className="border border-wire bg-void-lattice/70 p-3.5">
-              <p className="font-mono text-[11px] text-plasma/45">{d.id.slice(0, 8)} · {d.dispute_type}</p>
-              <div className="mt-2.5 flex gap-2">
-                <button
-                  onClick={() => resolveDispute(d.id, "resolved_a_wins")}
-                  className="min-h-[36px] border border-wire px-3 font-mono text-[11px] text-plasma/70 transition-colors hover:border-ion-primary hover:text-ion-primary"
-                >
+            <div key={d.id} className="rounded-xl border border-sky/20 bg-paper-2 p-3">
+              <p className="font-mono text-[11px] text-ink/65">{d.id.slice(0, 8)} · {d.dispute_type}</p>
+              <div className="mt-2 flex gap-2">
+                <button onClick={() => resolveDispute(d.id, "resolved_a_wins")} className="rounded-full bg-paper-2 border border-sky/30 px-3 py-1 text-xs font-bold">
                   A wins
                 </button>
-                <button
-                  onClick={() => resolveDispute(d.id, "resolved_b_wins")}
-                  className="min-h-[36px] border border-wire px-3 font-mono text-[11px] text-plasma/70 transition-colors hover:border-ion-primary hover:text-ion-primary"
-                >
+                <button onClick={() => resolveDispute(d.id, "resolved_b_wins")} className="rounded-full bg-paper-2 border border-sky/30 px-3 py-1 text-xs font-bold">
                   B wins
                 </button>
               </div>
             </div>
           ))}
-          {disputes.length === 0 && <p className="border border-dashed border-wire px-4 py-6 text-center font-mono text-[11px] text-plasma/40">No active disputes.</p>}
+          {disputes.length === 0 && <p className="text-sm text-ink/65">No active disputes.</p>}
         </div>
       )}
-      <p className="mt-5 font-mono text-[10px] leading-relaxed text-plasma/35">
-        Burns: 30% destroyed · 5% to resolver · 70% to winner&apos;s creator.
+      {tab === "venues" && (
+        <div className="mt-4 space-y-2">
+          {venues.map((v) => (
+            <div key={v.id} className="flex items-center justify-between rounded-xl border border-sky/20 bg-white p-3">
+              <div>
+                <p className="font-bold">{v.name}</p>
+                <p className="font-mono text-[11px] text-ink/65">{String(v.kind).replace(/_/g, " ")}</p>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => reviewVenue(v.id, "verified")} className="rounded-full bg-forest px-3 py-1 text-xs font-bold text-white">
+                  ✓
+                </button>
+                <button onClick={() => reviewVenue(v.id, "rejected")} className="rounded-full border border-brick/30 px-3 py-1 text-xs font-bold text-brick">
+                  ✕
+                </button>
+              </div>
+            </div>
+          ))}
+          {venues.length === 0 && <p className="text-sm text-ink/65">No pending venues.</p>}
+        </div>
+      )}
+      <p className="mt-4 font-mono text-[10px] text-ink/60">
+        Burns: 30% destroyed · 5% to resolver · 70% to winner's creator.
       </p>
     </div>
   );

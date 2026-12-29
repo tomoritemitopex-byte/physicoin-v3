@@ -1,4 +1,4 @@
-import RoadStatic from "@/components/road/RoadStatic";
+import RoadCandyPath from "@/components/road/RoadCandyPath";
 import RoadClient from "@/components/road/RoadClient";
 import CampusCanvas from "@/components/road/CampusCanvas";
 import { listEvents } from "@/lib/domains/events";
@@ -45,21 +45,29 @@ export default async function RoadmapPage() {
   const states = buildingStates(events);
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 pb-10">
-      <div className="flex flex-wrap items-end justify-between gap-2 py-4">
+    <div className="mx-auto max-w-[1280px] px-4 pb-24 lg:pb-10">
+      <div className="flex flex-wrap items-end justify-between gap-2 py-5">
         <div>
-          <p className="kicker text-ion-primary">the campus</p>
-          <h1 className="mt-1 font-display text-4xl leading-none tracking-tight text-plasma sm:text-5xl">Campus road.</h1>
-          <p className="mt-2 font-mono text-[11px] tracking-wide text-plasma/50">Tap a building, pick your level, check the notices.</p>
+          <p className="kicker text-brick">the campus</p>
+          <h1 className="mt-2 text-4xl sm:text-5xl">CAMPUS ROAD.</h1>
+          <p className="mt-2 text-[15px] text-ink/65">Walk the trail stop by stop — clear a hall, earn your stars.</p>
         </div>
       </div>
-      <div className="road-frame relative min-h-[120vh] overflow-hidden px-2">
-        <RoadStatic />
+      <div className="relative min-h-[120vh] overflow-hidden border-[3px] border-ink bg-paper-2 px-2 shadow-brutal">
+        <RoadCandyPath />
         <RoadClient events={events} />
       </div>
-      <div className="mt-8 border-l border-ion-primary/40 pl-4">
-        <h2 className="font-display text-lg tracking-tight text-plasma">The campus, drawn.</h2>
-        <p className="mt-1 max-w-xl text-sm leading-relaxed text-plasma/60">
+      <div className="mt-8">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 className="font-display text-xl">The campus, drawn.</h2>
+          <a
+            href="/app/estate"
+            className="rounded-brutal border-2 border-ink bg-ink-2 px-3 py-1.5 font-mono text-[12px] font-bold text-ink shadow-brutal-sm hover:bg-[#1d2c3c]"
+          >
+            ⌂ walk the estate
+          </a>
+        </div>
+        <p className="mt-1 text-sm leading-6 text-ink/70">
           One road, every department. Tap a building on the map above to see the notices for your level.
         </p>
         <div className="mt-4">

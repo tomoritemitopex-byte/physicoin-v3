@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { WireBox } from "@/components/ui-test/WireBox";
-import { DataReadout } from "@/components/ui-test/DataReadout";
 
 type Tab = { href: string; label: string; icon: keyof typeof ICONS };
 
@@ -41,15 +39,17 @@ const TABS: ReadonlyArray<Tab> = [
   { href: "/app/profile", label: "Profile", icon: "profile" },
 ] as const;
 
+const FOCUS_CLASSES = "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-ink";
+
 function Icon({ name, className = "" }: { name: keyof typeof ICONS; className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      width="20"
-      height="20"
+      width="18"
+      height="18"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="2.2"
       strokeLinecap="square"
       strokeLinejoin="miter"
       aria-hidden="true"
@@ -65,22 +65,48 @@ function WalletLine() {
   const [balance, setBalance] = useState("");
 
   useEffect(() => {
+    let alive = true;
     function read() {
       try {
         const raw = localStorage.getItem("physi_profile");
         const p = raw ? JSON.parse(raw) : null;
         setHandle(p?.nickname || "");
         setBalance(p?.mining_balance != null ? String(p.mining_balance) : "");
-      } catch {}
+        return p?.id || null;
+      } catch {
+        return null;
+      }
     }
     read();
     window.addEventListener("storage", read);
-    return () => window.removeEventListener("storage", read);
+    // localStorage never updates in the tab that wrote it, and balances move
+    // server-side after mining rounds — re-read the ledger, not the cache.
+    async function refresh() {
+      const id = read();
+      if (!id || !alive) return;
+      try {
+        const r = await fetch(`/api/profile?id=${encodeURIComponent(id)}`);
+        if (!r.ok) return;
+        const j = await r.json();
+        if (!alive || !j?.ok || !j.user) return;
+        setHandle(j.user.nickname || "");
+        if (j.user.mining_balance != null) setBalance(String(j.user.mining_balance));
+        const raw = localStorage.getItem("physi_profile");
+        const p = raw ? JSON.parse(raw) : null;
+        if (p) localStorage.setItem("physi_profile", JSON.stringify({ ...p, mining_balance: j.user.mining_balance }));
+      } catch {}
+    }
+    const t = setInterval(refresh, 20000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+      window.removeEventListener("storage", read);
+    };
   }, []);
 
   if (!handle || !balance) return null;
   return (
-    <span className="font-mono text-[9px] leading-none tracking-tighter text-ion-primary/60">
+    <span className="text-[10px] leading-none font-mono text-ink/80">
       @{handle} · {Number(balance).toFixed(1)} $PHY
     </span>
   );
@@ -90,49 +116,68 @@ export default function AppNav() {
   const pathname = usePathname() || "";
   const isActive = (href: string) => pathname === href;
 
+  const tabClasses = (active: boolean) =>
+    `inline-flex items-center gap-1.5 flex-col justify-center border-2 px-2 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.08em] transition min-w-[44px] min-h-[44px] ${FOCUS_CLASSES} ${active ? "border-ink bg-lime shadow-brutal-sm" : "border-transparent text-ink/90 hover:border-ink hover:text-ink"}`;
+
   return (
-    <header className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 w-full max-w-md px-4 md:hidden">
-      <WireBox 
-        className="p-1.5 bg-void/40 backdrop-blur-xl border-wire/40 rounded-full"
-        glow="primary"
-      >
-        <nav className="flex items-center justify-around gap-1">
+    <>
+      <header className="sticky top-0 z-40 border-b-[3px] border-ink bg-paper">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          <Link href="/" className={`flex items-center gap-2.5 ${FOCUS_CLASSES}`} aria-label="PHYSI home">
+            <span className="grid h-9 w-9 place-items-center border-[3px] border-ink bg-lime font-display text-base shadow-brutal-sm">
+              P
+            </span>
+            <span className="font-display text-base tracking-tight">PHYSI</span>
+          </Link>
+
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary navigation">
+            {TABS.map((t) => {
+              const active = isActive(t.href);
+              const showWallet = t.label === "Profile";
+              return (
+                <Link
+                  key={t.href}
+                  href={t.href}
+                  className={tabClasses(active)}
+                  aria-current={active ? "page" : undefined}
+                >
+                  <Icon name={t.icon} className="h-3.5 w-3.5" />
+                  <span>{t.label}</span>
+                  {showWallet && <WalletLine />}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="border-t-2 border-ink/15 bg-lime/70">
+          <p className="mx-auto max-w-[1280px] px-4 py-1 text-center font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ink/70 sm:px-6">
+            advisory feed · campus live · not official university communication
+          </p>
+        </div>
+      </header>
+
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t-[3px] border-ink bg-paper lg:hidden" aria-label="Mobile navigation">
+        <div className="mx-auto flex max-w-[560px] items-stretch justify-between px-1.5 py-1.5">
           {TABS.map((t) => {
             const active = isActive(t.href);
             const showWallet = t.label === "Profile";
-            
             return (
               <Link
                 key={t.href}
                 href={t.href}
-                className="relative flex flex-1 flex-col items-center justify-center gap-1 py-2 min-w-[64px]"
+                className={`flex flex-1 flex-col items-center gap-0.5 border-2 px-1 py-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.06em] transition min-w-[44px] min-h-[44px] ${FOCUS_CLASSES} ${active ? "border-ink bg-lime text-ink" : "border-transparent text-ink/60"}`}
                 aria-current={active ? "page" : undefined}
               >
-                {/* Active Indicator: Ion Glow */}
-                {active && (
-                  <span
-                    className="absolute inset-0 rounded-full bg-ion-primary/10 shadow-[0_0_15px_rgba(0,240,255,0.15)] transition-all duration-300"
-                  />
-                )}
-                
-                <div className={`relative z-10 transition-colors duration-300 ${active ? "text-ion-primary" : "text-plasma/40"}`}>
-                  <Icon name={t.icon} className="h-5 w-5" />
-                </div>
-
-                <span className={`relative z-10 text-[10px] font-mono tracking-[0.06em] transition-colors duration-300 ${active ? "text-ion-primary" : "text-plasma/45"}`}>
-                  {t.label}
-                </span>
-                
-                {showWallet && (
-                   <div className="absolute -top-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <WalletLine />
-                   </div>
-                )}
+                <Icon name={t.icon} className="h-5 w-5" />
+                <span>{t.label}</span>
+                {showWallet && <WalletLine />}
               </Link>
             );
           })}
-        </nav>
-      </WireBox>
-    </header>
+        </div>
+        <div className="h-[env(safe-area-inset-bottom)]" />
+      </nav>
+    </>
   );
 }
