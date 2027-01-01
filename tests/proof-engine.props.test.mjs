@@ -14,7 +14,7 @@ import {
   climbItersForOrder,
   barCap,
   openingThreshold,
-} from "../lib/proof-engine.ts";
+} from "../src/lib/server/proof-engine.ts";
 
 const ORDER = fc.integer({ min: 2, max: 6 });
 

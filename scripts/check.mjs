@@ -23,8 +23,8 @@ ok(".env.example documents DATABASE_URL", readFileSync(resolve(root, ".env.examp
 if (!existsSync(resolve(root, "proof/target/release/physi-proof"))) {
   console.log("WARN  proof release binary absent (fine in CI/Vercel — engine/ ships)");
 }
-ok("no runtime DDL markers in lib/", !/CREATE TABLE/i.test(
-  (() => { try { return readFileSync(resolve(root, "lib/db.ts"), "utf8"); } catch { return ""; } })()
+ok("no runtime DDL markers in src/lib/server/", !/CREATE TABLE/i.test(
+  (() => { try { return readFileSync(resolve(root, "src/lib/server/db.ts"), "utf8"); } catch { return ""; } })()
 ));
 
 // --- UUID guard -------------------------------------------------------------
@@ -43,11 +43,11 @@ function walk(dir, out = []) {
   return out;
 }
 
-const guardSrc = readFileSync(resolve(root, "lib/guard.ts"), "utf8");
-ok("lib/guard.ts exports isUuid()", /export function isUuid/.test(guardSrc));
-ok("lib/guard.ts exports requireUuid()", /export function requireUuid/.test(guardSrc));
+const guardSrc = readFileSync(resolve(root, "src/lib/server/guard.ts"), "utf8");
+ok("src/lib/server/guard.ts exports isUuid()", /export function isUuid/.test(guardSrc));
+ok("src/lib/server/guard.ts exports requireUuid()", /export function requireUuid/.test(guardSrc));
 
-const routeFiles = walk(resolve(root, "app/api")).filter((p) => p.endsWith("route.ts"));
+const routeFiles = walk(resolve(root, "src/routes/api")).filter((p) => p.endsWith("+server.ts"));
 const unguarded = [];
 for (const file of routeFiles) {
   const src = readFileSync(file, "utf8");
@@ -85,7 +85,7 @@ if (unguarded.length) {
   for (const u of unguarded) console.log(`      unguarded uuid param -> ${u}`);
 }
 
-const timetableRoute = readFileSync(resolve(root, "app/api/timetable/route.ts"), "utf8");
+const timetableRoute = readFileSync(resolve(root, "src/routes/api/timetable/+server.ts"), "utf8");
 ok(
   "timetable posting never writes open-round block placeholders",
   !/INSERT\s+INTO\s+physi_block_txs/i.test(timetableRoute),

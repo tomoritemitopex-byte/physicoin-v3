@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import test, { after, before } from "node:test";
-import { getDb } from "@/lib/db";
-import { GENESIS_ISO, ROUND_SECS, closeRound, verifyChain } from "@/lib/domains/rounds";
-import { castVote } from "@/lib/domains/votes";
+import { getDb } from "../src/lib/server/db";
+import { GENESIS_ISO, ROUND_SECS, closeRound, verifyChain } from "../src/lib/server/domains/rounds";
+import { castVote } from "../src/lib/server/domains/votes";
 
 const dbUrl = new URL(process.env.DATABASE_URL ?? "http://invalid");
 if (

@@ -1,66 +1,76 @@
 # PHYSI
 
-Student-powered advisory feed for campus timetable changes. Post a venue change → coursemates
-confirm it by weighted quorum → confirmed changes are sealed into the PhysiChain block chain.
-Rep (`$PHY`) is experimental campus credit, not a real coin. No cash-out, no token sale, no
-guaranteed value.
+PHYSI is a student-powered advisory feed for campus timetable changes. Post a venue change →
+coursemates confirm it by weighted quorum → confirmed changes are sealed into the PhysiChain
+block chain. `$PHY` is experimental campus credit, not a real coin. No cash-out, no token sale,
+no guaranteed value. Advisory, not official university communication.
 
-Public app: `https://physicoin.vercel.app`. Older PHYSI repos on this account are legacy and not
-part of this codebase.
+PHYSI runs on **SvelteKit only** — no Next.js, no React, no Vercel-specific code.
 
-## What it is
+## What is here
 
 - Four doors: Road (`/app/roadmap`), Feed (`/app`), Mine (`/app/mining`), Profile (`/app/profile`).
-- Timetable posts start `pending`. Coursemates cast weighted yes/no votes; when the required
-  weight is reached the post is confirmed. A mined round may then seal it into a block. Mining
-  seals ordering — it does not verify real-world truth.
-- One round winner per round: the lowest ticket wins `1 $PHY`, ties go to the earliest
-  submission. Empty rounds still chain. One event appears in at most one block.
-- `$PHY` balance is capped at 10,000. An invited first win pays 0.5 `$PHY` to the inviter when
-  actually paid. No XP, streak, or difficulty bonuses change payouts.
+- Landing (`/`), Join (`/join`), Terms (`/terms`), Live chain (`/live`).
+- Server routes under `src/routes/api/**` with the same paths and behaviour as the old API
+  (48 endpoints: health, stats, profile, auth, timetable, verify, mining, rounds, schedule,
+  faucet, wallet, dm, halls, estate, schools, …).
+- Server logic in `src/lib/server/`: the same domain modules, proof engine and database layer,
+  with the same Postgres schema (`database/schema.sql` + `database/migrations/`).
+- The futuristic "Moving House" world: persistent backdrop, camera-flight doors, pointer and
+  scroll parallax, CSS 3D block and spinning coin, physical vote drop and mine press, numbers
+  as objects. Fonts are bundled (`@fontsource`) — no external font request.
 
-## Running locally
+## Requirements
 
-You need Node 22, a Postgres database, and an auth secret.
+- Node 22 (or newer)
+- A Postgres database
+- An auth secret
+
+## Install and run
 
 ```bash
 npm install
-npm run migrate          # apply schema + migrations (idempotent)
-npm run dev              # localhost:3000
+npm run migrate     # apply database/schema.sql + migrations (idempotent; skips if DATABASE_URL is unset)
+npm run dev         # http://localhost:5173
 ```
 
-Environment variables (put them in `.env.local`, never commit them):
+Environment variables (names only — put values in `.env` or your shell; never commit secrets):
 
-- `DATABASE_URL` — Postgres connection string (Neon serverless in production, any local Postgres
-  for development)
-- `AUTH_SECRET` — required for profile, session, mining, and transfers
+- `DATABASE_URL` — Postgres connection string (required for any real data; without it the app
+  still boots and shows honest empty states).
+- `AUTH_SECRET` — session signing secret (required for profile, session, mining, transfers).
+- `SERVER_URL` — optional public base URL.
+- `PROOF_BIN` — optional path to the `physi-proof` binary; falls back to the pure-TS grind.
+- `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` — optional `/api/notify` channel.
 
-Without a `DATABASE_URL` the build still passes and the app runs with empty feeds.
-
-## Build, checks, tests
+## Build and serve
 
 ```bash
-npm run build            # runs migrate first, then next build
-npm run check            # schema pre-flight, uuid guards, block-placeholder checks
-npm run test:api         # API regression suite (needs a running dev server)
-npm run test:chain       # chain-truth regression (needs a scratch DB with PHYSI_TEST_DB=1)
-npm run start            # serve the production build
+npm run build       # vite build → build/ (adapter-node)
+npm run start       # node build, default port 3000 (override with PORT=…)
 ```
 
-On Vercel, set `DATABASE_URL` and `AUTH_SECRET` for all environments (builds included) and
-redeploy.
+## Checks and tests
 
-## Schema and migrations
+```bash
+npm run check       # svelte-kit sync + svelte-check (types and Svelte templates)
+npm run check:types # tsc --noEmit over the generated SvelteKit types
+npm run test:props  # property tests for the proof engine + truth-invariant tests
+```
 
-`database/schema.sql` is the schema source of truth. Changes go through append-only, ordered
-files in `database/migrations/`, each applied once and tracked in `physi_migrations`. Migration
-`017_block_event_truth.sql` has a production preflight: `scripts/check-block-history.mjs` must
-report `duplicate_events: 0` before it runs.
+## Truth invariants (unchanged from the old app)
+
+- Voting confirms; mining seals. Only weighted quorum (`COALESCE(vote_weight_cached, authority_final, 1)`)
+  moves a notice from pending to verified.
+- One event appears in at most one block. `tx_root` is the SHA256 of sorted event ids, or `GENESIS`.
+- One round winner: lowest ticket wins `1 $PHY` (ties to earliest submission). Empty rounds still chain.
+- Invited first win pays a separate `0.5 $PHY` to the inviter when actually paid.
+- Wallet balance is capped at `10,000 $PHY`. No XP, streak, difficulty, or session bonus.
+- Transfers burn `2%` (minimum `0.01`) and credit the net amount; recipient capped at 10,000. No cash-out.
+- `ROUND_SECS = 120`, `25` entries per round, `64` browser tickets per tap.
 
 ## About `$PHY`
 
-`$PHY` is experimental campus credit. It is not naira-backed, has no market value, no trading
-venue, and no cash-out path. This is not investment advice.
-
-PHYSI is not official university communication. It is not run by or affiliated with any school,
-and no school name appears in the product. Don't rely on it for official scheduling decisions.
+`$PHY` is experimental campus credit. It is not backed by fiat, has no market value, no trading
+venue, and no cash-out path. This is not investment advice. PHYSI is not official university
+communication and no school name appears in the product.

@@ -114,3 +114,12 @@ Visible copy states exactly: if the ticket is lowest and reward eligibility is m
 - **Physical actions:** a vote is a weight that drops into the ledger and moves the quorum bar with the real weight returned by `/api/verify`. Mining is a press that turns the block solid and seats its seal with the real response from `/api/mining`. Empty and no-wallet states stay honest.
 - **Motion:** only `transform` and `opacity` animate. Pointer and scroll parallax are capped and smooth. Under `prefers-reduced-motion: reduce`, the same depth layout stays still; the camera flight, grid drift, coin spin, block turn, vote drop and hover rise do not run.
 - **Access:** pointer tilt is never the only way to use a control; all doors keep 44px targets, exact labels, readable contrast and no horizontal overflow at 390px. Four doors only: Road, Feed, Mine, Profile.
+
+## Simple to look at, deep to use (2027 direction)
+
+**Calm surface, deep touch.** A screen reads in one glance; the depth answers the hand.
+
+- **One face for the brand: the sealed ion.** A glowing ion dot held inside a ring drawn like a wax seal. Inline SVG only (`Seal.svelte`). It works at 32px as the favicon/app icon and at hero size. It is the landing hero mark, the icon, the coin face and the block seal.
+- **One warm colour, and it means money.** Void and holo panels stay. Icy cyan and violet carry light, structure, states and focus. Warm gold is used only for value: `$PHY` balances, rewards, the cap, the burn fee and the seal. Gold is never decoration, so a user can read gold as money everywhere.
+- **Fewer things on the surface.** Short, plain labels. Four doors only: Road, Feed, Mine, Profile. No extra nav items. Every check stays honest and visible.
+- **Depth on touch.** The block turns and seals, the coin spins, the vote weight drops, layers shift on scroll and pointer, and door changes fly the camera. All of it stays, with `prefers-reduced-motion: reduce` keeping the same layout still.

@@ -1,6 +1,10 @@
 node_modules
+.svelte-kit
+build
 .next/
-.env.local
+.env
+.env.*
+!.env.example
 *.log
 proof/target/
 .vercel
