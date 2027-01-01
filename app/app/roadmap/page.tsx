@@ -1,6 +1,4 @@
-import RoadCandyPath from "@/components/road/RoadCandyPath";
 import RoadClient from "@/components/road/RoadClient";
-import CampusCanvas from "@/components/road/CampusCanvas";
 import { listEvents } from "@/lib/domains/events";
 import { BUILDINGS } from "@/lib/campus";
 
@@ -10,7 +8,14 @@ export const revalidate = 0;
 
 export type BuildingState = "waiting" | "confirmed" | "quiet";
 
-/** Derive per-building state from real events (server-side, passed to client). */
+function buildingForEvent(ev: any): string | null {
+  const hay = `${ev.title} ${ev.venue} ${ev.scope_value || ""}`.toLowerCase();
+  for (const b of BUILDINGS) {
+    if (hay.includes(b.code.toLowerCase()) || hay.includes(b.label.toLowerCase())) return b.id;
+  }
+  return null;
+}
+
 function buildingStates(events: any[]): Record<string, BuildingState> {
   const states: Record<string, BuildingState> = {};
   for (const b of BUILDINGS) states[b.id] = "quiet";
@@ -26,15 +31,6 @@ function buildingStates(events: any[]): Record<string, BuildingState> {
   return states;
 }
 
-/** Heuristic: match an event to a department building via venue/title/scope. */
-function buildingForEvent(ev: any): string | null {
-  const hay = `${ev.title} ${ev.venue} ${ev.scope_value || ""}`.toLowerCase();
-  for (const b of BUILDINGS) {
-    if (hay.includes(b.code.toLowerCase()) || hay.includes(b.label.toLowerCase())) return b.id;
-  }
-  return null;
-}
-
 export default async function RoadmapPage() {
   let events: any[] = [];
   try {
@@ -43,35 +39,31 @@ export default async function RoadmapPage() {
     events = [];
   }
   const states = buildingStates(events);
+  const cleared = BUILDINGS.filter((b) => states[b.id] === "confirmed").length;
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 pb-24 lg:pb-10">
-      <div className="flex flex-wrap items-end justify-between gap-2 py-5">
-        <div>
-          <p className="kicker text-brick">the campus</p>
-          <h1 className="mt-2 text-4xl sm:text-5xl">CAMPUS ROAD.</h1>
-          <p className="mt-2 text-[15px] text-ink/65">Walk the trail stop by stop — clear a hall, earn your stars.</p>
+    <div className="tally-stage min-h-screen">
+      <div className="tally-scene mx-auto max-w-[1280px] px-4 pb-24 pt-8 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="kicker stage-kicker">THE CAMPUS / ROAD</p>
+            <h1 className="mt-1.5 font-display text-[46px] font-bold leading-[0.9] tracking-[-0.03em] text-ink sm:text-[66px]">
+              CAMPUS ROAD.
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-paper2/75">
+              Walk the trail stop by stop — clear a hall, earn your stars.
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="font-display text-[38px] font-bold leading-[0.9] text-ink">
+              {cleared} / {BUILDINGS.length}
+            </p>
+            <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-paper2/65">HALLS CLEARED</p>
+          </div>
         </div>
-      </div>
-      <div className="relative min-h-[120vh] overflow-hidden border-[3px] border-ink bg-paper-2 px-2 shadow-brutal">
-        <RoadCandyPath />
-        <RoadClient events={events} />
-      </div>
-      <div className="mt-8">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 className="font-display text-xl">The campus, drawn.</h2>
-          <a
-            href="/app/estate"
-            className="rounded-brutal border-2 border-ink bg-ink-2 px-3 py-1.5 font-mono text-[12px] font-bold text-ink shadow-brutal-sm hover:bg-[#1d2c3c]"
-          >
-            ⌂ walk the estate
-          </a>
-        </div>
-        <p className="mt-1 text-sm leading-6 text-ink/70">
-          One road, every department. Tap a building on the map above to see the notices for your level.
-        </p>
-        <div className="mt-4">
-          <CampusCanvas />
+
+        <div className="mt-6">
+          <RoadClient events={events} />
         </div>
       </div>
     </div>

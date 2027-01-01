@@ -101,3 +101,16 @@ Primary landing, Join, Feed, Road, Mine, Profile, Terms, Timetable, Chain are `s
 ## Reward presentation (Mine screen)
 
 Visible copy states exactly: if the ticket is lowest and reward eligibility is met, the round pays **1 $PHY** to the handle; wallet cap **10,000 $PHY**; invited first win pays a separate **0.5 $PHY** to the inviter when actually paid; no XP, streak, difficulty, bar, or session bonus; submitting a ticket does not mean winning. `accepted_proofs`, `total_rewards`, `rounds_won`, `best_score` are factual receipts only.
+
+## The Moving House — brand rule (2026)
+
+**Nothing is ever flat.** No paper surfaces. No cards sitting on a page. Every surface, number, seal, coin and block must sit in a layered space with depth, light and shadow.
+
+- **One world:** the far plane, key light, horizon and grid floor persist across landing, join and the four doors. Road is a path, Feed is a hall, Mine is a vault, Profile is your room. Door changes are a camera flight; deep links and back buttons still land on the right place.
+- **Depth:** every panel is a suspended holo-panel, not a sheet. Use layered gradients, inner edge light, soft ambient shadow and a coloured glow. Never use cream paper backgrounds or hard letterpress drop shadows.
+- **Palette:** void `#05070D`, deep panel `#0B1424`, ice text `#E8F6FF`, steel muted `#8CA3BF`, ion cyan `#2EE6FF`, violet `#A99BFF`, amber `#FFB454`, mint `#67F5C6`. Cyan on void is for light and action; body text uses ice or steel. Buttons use dark text on cyan.
+- **Type:** Syne for display, Space Grotesk for UI, IBM Plex Mono for numbers and labels. One system only.
+- **Numbers are objects:** round, bar, entries, cap and burn get size, depth, glow and their own shape. No dashboard tables or divide-y lists. Lists become floating chips or numbered objects.
+- **Physical actions:** a vote is a weight that drops into the ledger and moves the quorum bar with the real weight returned by `/api/verify`. Mining is a press that turns the block solid and seats its seal with the real response from `/api/mining`. Empty and no-wallet states stay honest.
+- **Motion:** only `transform` and `opacity` animate. Pointer and scroll parallax are capped and smooth. Under `prefers-reduced-motion: reduce`, the same depth layout stays still; the camera flight, grid drift, coin spin, block turn, vote drop and hover rise do not run.
+- **Access:** pointer tilt is never the only way to use a control; all doors keep 44px targets, exact labels, readable contrast and no horizontal overflow at 390px. Four doors only: Road, Feed, Mine, Profile.

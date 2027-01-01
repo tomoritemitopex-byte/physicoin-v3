@@ -20,7 +20,6 @@ async function loadLive() {
   ]);
   const evList = events.status === "fulfilled" ? (events.value as any[]) : [];
   const pending = evList.filter((e) => String(e.status).toLowerCase() === "pending");
-  // Compute real tallies per pending event. Bounded; per-event failure → zero tally, degrade gracefully.
   const signals = await Promise.all(
     pending.slice(0, 12).map(async (e) => {
       let yes = 0;
@@ -32,7 +31,6 @@ async function loadLive() {
         no = Number(t.no) || 0;
         required = Number(t.required) || required;
       } catch {
-        // degrade gracefully: zero yes/no, required from the event row
         yes = 0;
         no = 0;
         required = Number(e.required_points) || 0;
@@ -64,38 +62,23 @@ async function loadLive() {
 }
 
 const steps = [
-  {
-    n: "01",
-    t: "Post the move",
-    d: "A hall changes, a lecturer shifts the time, a rep hears it first. Drop it once — it enters the mempool.",
-    bg: "brutal-card--lime",
-  },
-  {
-    n: "02",
-    t: "Students verify",
-    d: "People who were there confirm or reject. Trust is earned per update, not handed out in a group chat.",
-    bg: "",
-  },
-  {
-    n: "03",
-    t: "The chain locks it",
-    d: "The lowest ticket wins the round, the winning grid becomes the next timetable version, the block is chained.",
-    bg: "brutal-card--coral",
-  },
+  { n: "01", t: "Post the move", d: "Drop the venue change once." },
+  { n: "02", t: "Students verify", d: "Real weight reaches quorum." },
+  { n: "03", t: "The chain seals it", d: "Lowest ticket wins. The block is sealed." },
 ];
 
 const features = [
-  ["LIVE ROAD", "Tap a hall, see the notices, check your level. The campus map is the feed."],
-  ["THE GRID", "A 6×6 Latin square — no hall double-booked, no score of zero. The timetable is the proof."],
-  ["THE TICKET", "Lowest Argon2id ticket wins, not the best-looking score. Luck is verifiable."],
-  ["THE CHAIN", "Every winner carries prev_hash and tx_root. Empty rounds still chain. Nothing quietly disappears."],
+  ["THE ROAD", "Tap a hall to open its notices."],
+  ["THE GRID", "No hall double-booked. No score of zero."],
+  ["THE TICKET", "Lowest ticket wins. Luck is verifiable."],
+  ["THE CHAIN", "Every block carries prev_hash and tx_root."],
 ];
 
-function Stat({ label, value, tone = "" }: { label: string; value: string | number; tone?: string }) {
+function Stat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className={`border-[3px] border-ink px-4 py-3 ${tone || "bg-white"}`}>
-      <p className="kicker text-ink/55">{label}</p>
-      <p className="font-display tnum mt-1 text-2xl leading-none sm:text-3xl">{value}</p>
+    <div className="tally-card-flat num-object px-3 py-3">
+      <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted">{label}</p>
+      <p className="mt-1 font-display text-[28px] font-bold leading-none text-ink">{value}</p>
     </div>
   );
 }
@@ -110,37 +93,32 @@ export default async function LandingPage() {
   const barPct = round && bar ? Math.min(100, Math.max(8, Math.round((1 - round.difficulty / bar) * 100))) : 0;
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
-      {/* top bar */}
-      <header className="border-b-[3px] border-ink bg-paper">
+    <div className="tally-stage min-h-screen text-ink">
+      <header className="border-b border-white/10 bg-[#14110e]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1180px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link href="/" className="flex items-center gap-3" aria-label="PHYSI home">
-            <span className="grid h-10 w-10 place-items-center border-[3px] border-ink bg-lime font-display text-lg shadow-brutal-sm">
-              P
-            </span>
-            <span className="font-display text-lg tracking-tight">PHYSI</span>
-            <span className="hidden border-l-2 border-ink/30 pl-3 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-ink/65 sm:inline">
-              campus signal layer
+          <Link href="/" className="flex items-center gap-2.5" aria-label="PHYSI home">
+            <span aria-hidden="true" className="h-[18px] w-[18px] rounded-[2px] bg-primary" />
+            <span className="font-display text-[20px] font-bold leading-none tracking-[0.04em] text-ink">PHYSI</span>
+            <span className="hidden border-l border-white/15 pl-3 font-mono text-[10px] tracking-[0.1em] text-paper2/60 sm:inline">
+              THE TALLY HOUSE
             </span>
           </Link>
-          <nav className="hidden items-center gap-5 font-mono text-[11px] font-bold uppercase tracking-[0.12em] md:flex">
-            <Link href="/app" className="hover:text-ink">Feed</Link>
-            <Link href="/app/schedule" className="hover:text-ink">Schedule</Link>
-            <Link href="/app/mining" className="hover:text-ink">Mine</Link>
-            <Link href="/app/rounds" className="hover:text-ink">Chain</Link>
-            <Link href="/app/roadmap" className="hover:text-ink">Road</Link>
+          <nav className="hidden items-center gap-6 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] lg:flex" aria-label="Four doors">
+            <Link href="/app/roadmap" className="text-paper2/65 hover:text-ink">ROAD</Link>
+            <Link href="/app" className="text-paper2/65 hover:text-ink">FEED</Link>
+            <Link href="/app/mining" className="text-paper2/65 hover:text-ink">MINE</Link>
+            <Link href="/app/profile" className="text-paper2/65 hover:text-ink">PROFILE</Link>
           </nav>
-          <Link href="/app" className="brutal-btn brutal-btn--ink text-[11px]">
-            See what moved →
+          <Link href="/app" className="tally-btn min-h-[40px] px-3 text-[10px]">
+            ENTER FEED →
           </Link>
         </div>
       </header>
 
-      {/* marquee */}
       <div className="brutal-marquee" aria-hidden="true">
         <div className="brutal-marquee__track">
           {[0, 1].map((k) => (
-            <span key={k} className="inline-flex items-center gap-10">
+            <span key={k} className="inline-flex items-center gap-8">
               <span>● ROUND {round ? `#${round.round}` : "SYNCING"}</span>
               <span>● {round ? `${round.lattice_order}×${round.lattice_order} GRID` : "GRID LOADING"}</span>
               <span>● BAR {round ? round.difficulty : "—"}</span>
@@ -152,232 +130,236 @@ export default async function LandingPage() {
         </div>
       </div>
 
-      <main className="mx-auto max-w-[1180px] px-4 sm:px-6">
-        {/* hero */}
-        <section className="brutal-grid_bg grid gap-10 py-12 lg:grid-cols-[1.08fr_.92fr] lg:items-center lg:py-16">
+      <main className="tally-scene mx-auto max-w-[1180px] px-4 sm:px-6">
+        <section className="grid gap-10 py-10 lg:grid-cols-[1.08fr_.92fr] lg:items-center lg:py-14">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="brutal-tag brutal-tag--lime">● live feed</span>
-              <span className="brutal-tag">{users} wallets</span>
-              <span className="brutal-tag">{totalEvents} slips</span>
-              <span className="brutal-tag brutal-tag--coral">advisory</span>
+              <span className="tally-tag tally-tag-oxide">● LIVE FEED</span>
+              <span className="tally-tag">{users} WALLETS</span>
+              <span className="tally-tag">{totalEvents} SLIPS</span>
+              <span className="tally-tag tally-tag-cobalt">ADVISORY</span>
             </div>
 
-            <h1 className="mt-6 text-[15vw] leading-[0.86] tracking-[-0.05em] sm:text-[84px] lg:text-[92px]">
-              KNOW THE
+            <h1 className="mt-5 font-display text-[52px] font-bold leading-[0.86] tracking-[-0.04em] text-ink sm:text-[78px] lg:text-[88px]">
+              WHAT MOVED.
               <br />
-              MOVE
+              SEALED
               <br />
-              <span className="inline-block border-[3px] border-ink bg-lime px-2 shadow-brutal">BEFORE</span>
-              <br />
-              YOU MOVE.
+              BY VOTE.
             </h1>
 
-            <p className="mt-6 max-w-[540px] text-[15px] leading-7 text-ink/70 sm:text-base">
-              PHYSI turns the small campus updates that die in group chats into a visible, verifiable feed. Post it,
-              let coursemates confirm it, and watch the timetable chain lock the truth in place.
+            <p className="mt-5 max-w-[540px] text-[16px] leading-7 text-paper2/78">
+              A public notice for what moved. Votes have weight. Blocks get sealed.{" "}
+              <span className="font-semibold text-ink">The coin is kept, not spent.</span>
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link href="/app" className="brutal-btn">
-                See what moved →
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link href="/app" className="tally-btn">
+                SEE WHAT MOVED →
               </Link>
-              <Link href="/live" className="brutal-btn brutal-btn--ink">
-                Watch the chain live
+              <Link href="/join" className="tally-btn tally-btn-secondary">
+                CREATE A HANDLE
               </Link>
-              <Link href="/join" className="brutal-btn brutal-btn--white">
-                Create a handle
+              <Link href="/live" className="tally-link font-mono text-[10px] uppercase tracking-[0.08em]">
+                WATCH THE CHAIN LIVE
               </Link>
             </div>
 
-            <div className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Stat label="Wallets" value={users} tone="bg-lime" />
+            <div className="mt-7 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <Stat label="Wallets" value={users} />
               <Stat label="Slips" value={totalEvents} />
-              <Stat label="Verified" value={verified} tone="bg-white" />
-              <Stat label="Proofs" value={mined} tone="bg-yellow" />
+              <Stat label="Verified" value={verified} />
+              <Stat label="Proofs" value={mined} />
             </div>
           </div>
 
-          {/* live console */}
           <div className="relative">
-            <span className="brutal-sticker absolute -top-4 right-2 z-10">LIVE · ROUND {round ? `#${round.round}` : "—"}</span>
-            <div className="console p-5 sm:p-6">
+            <div className="tally-float depth-seal relative mx-auto flex h-[300px] w-full max-w-[440px] items-center justify-center sm:h-[410px]">
+              <div className="absolute right-2 top-2 h-[200px] w-[200px] rounded-full border border-white/10 bg-[#0b1730] sm:right-6 sm:h-[260px] sm:w-[260px]" aria-hidden="true" />
+              <div className="tally-seal tally-seal-big absolute right-0 top-0 h-[200px] w-[200px] !shadow-[0_0_46px_rgba(255,180,84,0.45)] sm:right-3 sm:top-3 sm:h-[260px] sm:w-[260px]" aria-hidden="true">
+                <div className="text-center">
+                  <p className="font-display text-[42px] font-extrabold leading-[0.86] sm:text-[56px]">TRUE</p>
+                  <p className="mt-1 font-mono text-[9px] tracking-[0.3em] sm:text-[11px]">BY VOTE</p>
+                </div>
+              </div>
+              <div
+                className="tally-float depth-ticket tally-ticket absolute bottom-8 left-0 rounded-[2px] border-2 border-ink bg-accent px-5 py-4 sm:bottom-10 sm:left-3"
+                aria-hidden="true"
+              >
+                <p className="font-mono text-[9px] font-semibold tracking-[0.2em] text-white">ADMIT ONE</p>
+                <p className="mt-1 font-mono text-[9px] tracking-[0.06em] text-white">CAMPUS TRUTH</p>
+              </div>
+              <div className="absolute bottom-0 right-4 hidden rounded-[12px] border border-white/15 bg-[#0b1730]/90 px-3 py-2 shadow-[0_14px_26px_rgba(0,0,0,.45)] sm:block">
+                <p className="font-mono text-[8px] tracking-[0.1em] text-muted">ONE EVENT · ONE BLOCK</p>
+              </div>
+            </div>
+
+            <div className="tally-card tally-rise mt-5 p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="kicker text-lime">current round</p>
-                  <p className="font-display tnum mt-1 text-5xl leading-none sm:text-6xl">
+                  <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-primary">CURRENT ROUND</p>
+                  <p className="mt-1 font-display text-[44px] font-bold leading-none text-ink">
                     {round ? `#${round.round}` : "—"}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="kicker text-white/50">closes in</p>
-                  <p className="font-display tnum mt-1 text-3xl text-lime">
+                  <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted">CLOSES IN</p>
+                  <p className="mt-1 font-display text-[30px] font-bold leading-none text-ink">
                     {round ? <Countdown seconds={round.ends_in_secs} /> : "—:—"}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-5 border-t-2 border-white/20 pt-4">
-                <div className="flex items-center justify-between font-mono text-[11px] font-bold uppercase tracking-[0.12em]">
-                  <span className="text-white/55">entry bar</span>
-                  <span className="text-lime">{round ? `${round.difficulty} / ${bar}` : "—"}</span>
+              <div className="mt-4 border-t border-border pt-3">
+                <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.1em]">
+                  <span className="text-muted">ENTRY BAR</span>
+                  <span className="font-semibold text-ink">{round ? `${round.difficulty} / ${bar}` : "—"}</span>
                 </div>
-                <div className="mt-2 h-3 border-2 border-white/40">
-                  <div className="h-full bg-lime" style={{ width: `${barPct}%` }} />
+                <div className="mt-2 h-2.5 border border-ink bg-paper2 p-[1px]">
+                  <div className="h-full bg-accent" style={{ width: `${barPct}%` }} />
                 </div>
-                <p className="mt-2 font-mono text-[10px] leading-relaxed text-white/45">
+                <p className="mt-2 font-mono text-[9px] leading-relaxed text-muted">
                   Lower ticket wins at close. Every entry is recomputed server-side — claimed scores are never trusted.
                 </p>
               </div>
 
-              <div className="mt-5 grid grid-cols-2 gap-2">
-                <div className="border-2 border-white/25 px-3 py-2">
-                  <p className="kicker text-white/45">leader</p>
-                  <p className="mt-1 truncate font-mono text-xs font-bold text-white">
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <div className="border border-border bg-paper px-3 py-2">
+                  <p className="font-mono text-[8px] uppercase tracking-[0.1em] text-muted">LEADER</p>
+                  <p className="mt-1 truncate font-mono text-[11px] font-semibold text-ink">
                     {round?.leader ? `0x${String(round.leader.ticket).slice(0, 10)}…` : "be first"}
                   </p>
                 </div>
-                <div className="border-2 border-white/25 px-3 py-2">
-                  <p className="kicker text-white/45">reward</p>
-                  <p className="mt-1 font-mono text-xs font-bold text-lime">+{round?.reward ?? 1} $PHY</p>
+                <div className="border border-border bg-paper px-3 py-2">
+                  <p className="font-mono text-[8px] uppercase tracking-[0.1em] text-muted">REWARD</p>
+                  <p className="mt-1 font-mono text-[11px] font-semibold text-ink">+{round?.reward ?? 1} $PHY</p>
                 </div>
-                <div className="col-span-2 border-2 border-white/25 px-3 py-2">
-                  <p className="kicker text-white/45">prev block</p>
-                  <p className="mt-1 truncate font-mono text-xs font-bold text-white/85">
+                <div className="col-span-2 border border-border bg-paper px-3 py-2">
+                  <p className="font-mono text-[8px] uppercase tracking-[0.1em] text-muted">PREV BLOCK</p>
+                  <p className="mt-1 truncate font-mono text-[11px] font-semibold text-ink">
                     {round?.prev_hash ? String(round.prev_hash).slice(0, 26) : "GENESIS"}
                   </p>
                 </div>
               </div>
 
-              <Link href="/app/mining" className="brutal-btn brutal-btn--coral mt-5 w-full">
-                Mine this round →
+              <Link href="/app/mining" className="tally-btn mt-4 w-full">
+                MINE THIS ROUND →
               </Link>
             </div>
-            <p className="mt-3 text-center font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ink/65">
-              confidence is a live property, not a badge
-            </p>
           </div>
         </section>
 
-        {/* live radar — real pending signals + tallies, above the protocol */}
-        <LiveRadar signals={signals} round={round} />
+        <div className="tally-float depth-card">
+          <LiveRadar signals={signals} round={round} />
+        </div>
 
-        {/* protocol */}
-        <section className="border-t-[3px] border-ink py-10">
+        <section className="border-t border-white/10 py-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="kicker text-brick">the protocol</p>
-              <h2 className="mt-2 text-3xl sm:text-4xl">FROM RUMOUR TO SIGNAL.</h2>
+              <p className="kicker stage-kicker">THE PROTOCOL</p>
+              <h2 className="mt-2 font-display text-[32px] font-bold leading-none text-ink sm:text-[40px]">FROM RUMOUR TO SIGNAL.</h2>
             </div>
-            <p className="max-w-sm text-sm leading-6 text-ink/60">
-              No pretending the feed is official. No hiding uncertainty. The strength of every update is legible.
-            </p>
+            <p className="max-w-sm text-sm leading-6 text-paper2/75">Every update shows its real weight.</p>
           </div>
-          <div className="mt-7 grid gap-4 md:grid-cols-3">
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
             {steps.map((s) => (
-              <article key={s.n} className={`brutal-card ${s.bg} p-5`}>
-                <span className="font-mono text-xs font-bold text-ink/65">/{s.n}</span>
-                <h3 className="mt-8 text-xl">{s.t}</h3>
-                <p className="mt-2 text-sm leading-6 text-ink/70">{s.d}</p>
+              <article key={s.n} className="tally-card tally-rise p-5">
+                <span className="font-mono text-[10px] font-semibold text-primary">/{s.n}</span>
+                <h3 className="mt-8 font-display text-[24px] font-bold leading-none">{s.t}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted">{s.d}</p>
               </article>
             ))}
           </div>
         </section>
 
-        {/* feature grid */}
-        <section className="border-t-[3px] border-ink py-10">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="kicker text-brick">under the hood</p>
-              <h2 className="mt-2 text-3xl sm:text-4xl">FOUR THINGS THAT ACTUALLY HOLD.</h2>
-            </div>
+        <section className="border-t border-white/10 py-10">
+          <div>
+            <p className="kicker stage-kicker">UNDER THE HOOD</p>
+            <h2 className="mt-2 font-display text-[32px] font-bold leading-none text-ink sm:text-[40px]">FOUR THINGS THAT ACTUALLY HOLD.</h2>
           </div>
-          <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {features.map(([t, d], i) => (
-              <article key={t} className={`brutal-card p-4 ${i === 1 ? "brutal-card--lime" : ""}`}>
-                <p className="kicker text-ink/65">{String(i + 1).padStart(2, "0")}</p>
-                <h3 className="mt-3 text-lg">{t}</h3>
-                <p className="mt-2 text-[13px] leading-6 text-ink/70">{d}</p>
+              <article key={t} className="tally-card-flat tally-rise p-4">
+                <p className="font-mono text-[9px] tracking-[0.1em] text-primary">{String(i + 1).padStart(2, "0")}</p>
+                <h3 className="mt-3 font-display text-[20px] font-bold leading-none">{t}</h3>
+                <p className="mt-2 text-[13px] leading-6 text-muted">{d}</p>
               </article>
             ))}
           </div>
         </section>
 
-        {/* leaderboard + doors */}
-        <section className="grid gap-4 border-t-[3px] border-ink py-10 lg:grid-cols-[1.1fr_.9fr]">
-          <div className="brutal-card p-5">
+        <section className="grid gap-4 border-t border-white/10 py-10 lg:grid-cols-[1.1fr_.9fr]">
+          <div className="tally-card p-5">
             <div className="flex items-center justify-between">
               <div>
-                <p className="kicker text-brick">top miners</p>
-                <h2 className="mt-1 text-2xl">THE BOARD</h2>
+                <p className="kicker">TOP MINERS</p>
+                <h2 className="mt-1 font-display text-[28px] font-bold leading-none">THE BOARD</h2>
               </div>
-              <Link href="/app/rounds" className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] underline">
-                full chain →
-              </Link>
             </div>
-            <div className="mt-4 divide-y-2 divide-ink/15 border-y-2 border-ink/20">
+            <div className="mt-4">
               {leaders.length === 0 ? (
-                <p className="py-6 text-center font-mono text-xs text-ink/65">
-                  No winners yet. Your tap could be the first block.
-                </p>
+                <p className="py-6 text-center font-mono text-[10px] text-muted">No winners yet.</p>
               ) : (
-                leaders.map((l, i) => (
-                  <div key={`${l.nickname}-${i}`} className="flex items-center justify-between gap-3 py-3">
-                    <div className="flex items-center gap-3">
-                      <span className={`grid h-7 w-7 place-items-center border-2 border-ink font-mono text-xs font-bold ${i === 0 ? "bg-lime" : i === 1 ? "bg-white" : i === 2 ? "bg-coral" : "bg-paper-2"}`}>
-                        {i + 1}
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {leaders.map((l, i) => (
+                    <div key={`${l.nickname}-${i}`} className="num-object flex items-center gap-3 p-3">
+                      <span className="font-display text-[34px] font-extrabold leading-none text-sage-ink">{i + 1}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-mono text-sm font-semibold">@{l.nickname}</span>
+                        <span className="block font-mono text-[9px] text-muted">best {l.best_score} · {l.wins}W</span>
                       </span>
-                      <span className="font-mono text-sm font-bold">@{l.nickname}</span>
+                      <span className="font-display text-[20px] font-bold text-gold">+{Number(l.earned).toFixed(2)}</span>
                     </div>
-                    <span className="font-mono text-[11px] text-ink/55">best {l.best_score}</span>
-                    <span className="font-mono text-xs font-bold">
-                      {l.wins}W <span className="text-green">+{Number(l.earned).toFixed(2)}</span>
-                    </span>
-                  </div>
-                ))
+                  ))}
+                </div>
               )}
             </div>
           </div>
 
           <div className="grid gap-3">
-            <Link href="/app/roadmap" className="brutal-card brutal-card--lime flex items-center justify-between p-5">
+            <Link href="/app/roadmap" className="tally-card flex items-center justify-between gap-3 p-4">
               <div>
-                <p className="kicker text-ink/55">door one</p>
-                <h3 className="mt-1 text-2xl">THE ROAD</h3>
-                <p className="mt-1 text-sm text-ink/70">Campus map, hall notices, verify what you see.</p>
+                <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted">DOOR ONE</p>
+                <h3 className="mt-1 font-display text-[24px] font-bold leading-none">THE ROAD</h3>
+                <p className="mt-1 text-sm text-muted">Campus map, hall notices, verify what you see.</p>
               </div>
-              <span className="font-display text-4xl">→</span>
+              <span className="font-display text-3xl">→</span>
             </Link>
-            <Link href="/app/mining" className="brutal-card brutal-card--ink flex items-center justify-between p-5">
+            <Link href="/app" className="tally-card flex items-center justify-between gap-3 p-4">
               <div>
-                <p className="kicker text-lime">door two</p>
-                <h3 className="mt-1 text-2xl">THE MINE</h3>
-                <p className="mt-1 text-sm text-white/60">Grind a ticket, win the round, lock the block.</p>
+                <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted">DOOR TWO</p>
+                <h3 className="mt-1 font-display text-[24px] font-bold leading-none">THE FEED</h3>
+                <p className="mt-1 text-sm text-muted">Vote yes or no; weighted quorum confirms the move.</p>
               </div>
-              <span className="font-display text-4xl text-lime">→</span>
+              <span className="font-display text-3xl">→</span>
             </Link>
-            <Link href="/app/schedule" className="brutal-card flex items-center justify-between p-5">
+            <Link href="/app/mining" className="tally-card-ink flex items-center justify-between gap-3 p-4">
               <div>
-                <p className="kicker text-ink/55">the artifact</p>
-                <h3 className="mt-1 text-2xl">THE TIMETABLE</h3>
-                <p className="mt-1 text-sm text-ink/70">Each winning grid becomes the next version.</p>
+                <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-paper2">DOOR THREE</p>
+                <h3 className="mt-1 font-display text-[24px] font-bold leading-none text-ink">THE MINE</h3>
+                <p className="mt-1 text-sm text-paper2">Grind a ticket, win the round, seal a block.</p>
               </div>
-              <span className="font-display text-4xl">→</span>
+              <span className="font-display text-3xl text-ink">→</span>
             </Link>
-            <Link href="/app/rounds" className="brutal-card flex items-center justify-between p-5">
+            <Link href="/app/profile" className="tally-card flex items-center justify-between gap-3 p-4">
               <div>
-                <p className="kicker text-ink/55">door four</p>
-                <h3 className="mt-1 text-2xl">THE CHAIN</h3>
-                <p className="mt-1 text-sm text-ink/70">Blocks sealed by coursemates, checkable by everyone.</p>
+                <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted">DOOR FOUR</p>
+                <h3 className="mt-1 font-display text-[24px] font-bold leading-none">PROFILE</h3>
+                <p className="mt-1 text-sm text-muted">Your handle, the $PHY wallet and the kept coin.</p>
               </div>
-              <span className="font-display text-4xl text-lime">→</span>
+              <span className="font-display text-3xl">→</span>
             </Link>
           </div>
         </section>
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t-[3px] border-ink py-7 font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-ink/55">
-          <span>PHYSI / campus signal layer</span>
-          <span>$PHY has no cash value · advisory, not official · <Link href="/terms" className="underline">terms</Link></span>
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 py-7 font-mono text-[10px] tracking-[0.06em] text-paper2/60">
+          <span>PHYSI / THE TALLY HOUSE</span>
+          <span>
+            $PHY has no cash value · advisory, not official ·{" "}
+            <Link href="/terms" className="underline">
+              terms
+            </Link>
+          </span>
         </footer>
       </main>
     </div>

@@ -8,26 +8,29 @@ type Tab = { href: string; label: string; icon: keyof typeof ICONS };
 
 const ICONS = {
   road: (
-    <path d="M4 19c3-3 2-7 4-9s5 0 6-3M4 19h16" />
+    <>
+      <path d="M5 20c4-2 2-6 5-8s6 1 8-2 1-5 2-6" />
+      <circle cx="5" cy="20" r="1.6" />
+      <circle cx="19" cy="4" r="1.6" />
+    </>
   ),
   feed: (
     <>
-      <circle cx="5.5" cy="5.5" r="1.5" />
-      <circle cx="13.5" cy="5.5" r="1.5" />
-      <circle cx="5.5" cy="13.5" r="1.5" />
-      <circle cx="13.5" cy="13.5" r="1.5" />
+      <path d="M5 5h14v14H5z" />
+      <path d="M8 9h8M8 12h8M8 15h5" />
     </>
   ),
   mine: (
     <>
-      <path d="M3 20l7-7M14 4l6 6M13 5l6 6M4 4l16 16" />
-      <path d="M14 4a4 4 0 016 6" />
+      <path d="M4 20l8-8M12 12l7-7" />
+      <path d="M14 4l6 6M13 5l6 6" />
+      <path d="M4 15h5v5H4z" />
     </>
   ),
   profile: (
     <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21a8 8 0 0116 0" />
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 8v8M9.5 10.5h5M9.5 13.5h5" />
     </>
   ),
 } as const;
@@ -39,19 +42,20 @@ const TABS: ReadonlyArray<Tab> = [
   { href: "/app/profile", label: "Profile", icon: "profile" },
 ] as const;
 
-const FOCUS_CLASSES = "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-ink";
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#14110e]";
 
 function Icon({ name, className = "" }: { name: keyof typeof ICONS; className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      width="18"
-      height="18"
+      width="20"
+      height="20"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="square"
-      strokeLinejoin="miter"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
       className={className}
     >
@@ -79,8 +83,6 @@ function WalletLine() {
     }
     read();
     window.addEventListener("storage", read);
-    // localStorage never updates in the tab that wrote it, and balances move
-    // server-side after mining rounds — re-read the ledger, not the cache.
     async function refresh() {
       const id = read();
       if (!id || !alive) return;
@@ -106,7 +108,7 @@ function WalletLine() {
 
   if (!handle || !balance) return null;
   return (
-    <span className="text-[10px] leading-none font-mono text-ink/80">
+    <span className="font-mono text-[10px] leading-none text-paper2">
       @{handle} · {Number(balance).toFixed(1)} $PHY
     </span>
   );
@@ -116,62 +118,60 @@ export default function AppNav() {
   const pathname = usePathname() || "";
   const isActive = (href: string) => pathname === href;
 
-  const tabClasses = (active: boolean) =>
-    `inline-flex items-center gap-1.5 flex-col justify-center border-2 px-2 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.08em] transition min-w-[44px] min-h-[44px] ${FOCUS_CLASSES} ${active ? "border-ink bg-lime shadow-brutal-sm" : "border-transparent text-ink/90 hover:border-ink hover:text-ink"}`;
-
   return (
     <>
-      <header className="sticky top-0 z-40 border-b-[3px] border-ink bg-paper">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-          <Link href="/" className={`flex items-center gap-2.5 ${FOCUS_CLASSES}`} aria-label="PHYSI home">
-            <span className="grid h-9 w-9 place-items-center border-[3px] border-ink bg-lime font-display text-base shadow-brutal-sm">
-              P
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#14110e]/92 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <Link href="/" className={`flex items-center gap-2.5 ${FOCUS}`} aria-label="PHYSI home">
+            <span aria-hidden="true" className="h-[18px] w-[18px] rounded-[2px] bg-primary" />
+            <span className="font-display text-[20px] font-bold leading-none tracking-[0.04em] text-ink">PHYSI</span>
+            <span className="hidden border-l border-white/15 pl-3 font-mono text-[10px] tracking-[0.1em] text-paper2/60 sm:inline">
+              THE TALLY HOUSE
             </span>
-            <span className="font-display text-base tracking-tight">PHYSI</span>
           </Link>
 
-          <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary navigation">
+          <nav className="hidden items-center gap-7 lg:flex" aria-label="Primary navigation">
             {TABS.map((t) => {
               const active = isActive(t.href);
-              const showWallet = t.label === "Profile";
               return (
                 <Link
                   key={t.href}
                   href={t.href}
-                  className={tabClasses(active)}
                   aria-current={active ? "page" : undefined}
+                  className={`inline-flex min-h-[44px] items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors ${FOCUS} ${
+                    active
+                      ? "text-[#E8B36A] underline decoration-2 underline-offset-[6px]"
+                      : "text-paper2/65 hover:text-ink"
+                  }`}
                 >
-                  <Icon name={t.icon} className="h-3.5 w-3.5" />
+                  <Icon name={t.icon} className="h-4 w-4" />
                   <span>{t.label}</span>
-                  {showWallet && <WalletLine />}
                 </Link>
               );
             })}
+            <WalletLine />
           </nav>
-        </div>
-
-        <div className="border-t-2 border-ink/15 bg-lime/70">
-          <p className="mx-auto max-w-[1280px] px-4 py-1 text-center font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ink/70 sm:px-6">
-            advisory feed · campus live · not official university communication
-          </p>
         </div>
       </header>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t-[3px] border-ink bg-paper lg:hidden" aria-label="Mobile navigation">
-        <div className="mx-auto flex max-w-[560px] items-stretch justify-between px-1.5 py-1.5">
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#14110e]/95 backdrop-blur-md lg:hidden"
+        aria-label="Mobile navigation"
+      >
+        <div className="mx-auto grid max-w-[560px] grid-cols-4">
           {TABS.map((t) => {
             const active = isActive(t.href);
-            const showWallet = t.label === "Profile";
             return (
               <Link
                 key={t.href}
                 href={t.href}
-                className={`flex flex-1 flex-col items-center gap-0.5 border-2 px-1 py-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.06em] transition min-w-[44px] min-h-[44px] ${FOCUS_CLASSES} ${active ? "border-ink bg-lime text-ink" : "border-transparent text-ink/60"}`}
                 aria-current={active ? "page" : undefined}
+                className={`flex min-h-[64px] flex-col items-center justify-center gap-1 border-t-2 px-1 py-2 font-mono text-[9px] font-semibold uppercase tracking-[0.1em] ${FOCUS} ${
+                  active ? "border-[#E8B36A] bg-white/[0.06] text-[#E8B36A]" : "border-transparent text-paper2/60"
+                }`}
               >
                 <Icon name={t.icon} className="h-5 w-5" />
                 <span>{t.label}</span>
-                {showWallet && <WalletLine />}
               </Link>
             );
           })}

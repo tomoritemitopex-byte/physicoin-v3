@@ -3,19 +3,15 @@ import { listEvents } from "@/lib/domains/events";
 import { getTally } from "@/lib/domains/votes";
 import { currentRound } from "@/lib/domains/rounds";
 import LiveVote from "@/components/ui/LiveVote";
-import { WireBox } from "@/components/ui-test/WireBox";
-import { DataReadout } from "@/components/ui-test/DataReadout";
+import HandleCard from "@/components/tally/HandleCard";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-// Campus time, not server time: a 00:30 post in Lagos is still "today".
 function todayInLagos(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
 }
 
-// event_date comes back from Postgres as a Date, not a string — never
-// String() it, or you get "Fri Nov 2" and every event lands in the wrong bucket.
 function dayOf(iso: string | Date | null | undefined): string {
   if (!iso) return "";
   if (iso instanceof Date) return iso.toISOString().slice(0, 10);
@@ -40,9 +36,7 @@ function clock(t: string | null | undefined): string {
   if (!/^\d\d:\d\d$/.test(s)) return "";
   const h = Number(s.slice(0, 2));
   const m = s.slice(3);
-  const ampm = h < 12 ? "am" : "pm";
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${m}${ampm}`;
+  return `${h % 12 === 0 ? 12 : h % 12}:${m}${h < 12 ? "am" : "pm"}`;
 }
 
 type Row = {
@@ -55,6 +49,8 @@ type Row = {
   created_at: string | Date;
   severity: string | null;
   required_points: string | number;
+  block_round?: number | null;
+  scope_value?: string | null;
 };
 
 function EventRow({ e, showWhen }: { e: Row; showWhen: "now" | "next" | "past" }) {
@@ -66,32 +62,21 @@ function EventRow({ e, showWhen }: { e: Row; showWhen: "now" | "next" | "past" }
         ? relTime(e.created_at)
         : `${dayOf(e.event_date)} · ${clock(e.event_time)}`;
   return (
-    <WireBox className="p-0">
-      <div className="flex items-start justify-between gap-3 p-4">
+    <div className="tally-card-flat px-4 py-3">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-display break-words text-[17px] leading-tight text-plasma">
+          <p className="font-display text-[18px] font-semibold leading-[1.12] text-ink">{e.title}</p>
+          <p className="mt-1 font-mono text-[10px] leading-relaxed text-muted">
             {e.venue}
-          </p>
-          <p className="mt-0.5 truncate font-mono text-[11px] tracking-[0.02em] text-plasma/55">
-            {e.title}
+            {when ? ` · ${when}` : ""}
+            {e.scope_value ? ` · ${e.scope_value}` : ""}
           </p>
         </div>
-        {done ? (
-          <span className="shrink-0 border border-ion-primary/60 bg-ion-primary/10 px-2 py-1 font-mono text-[10px] text-ion-primary shadow-[0_0_8px_rgba(0,240,255,0.2)]">
-            ✓ Confirmed
-          </span>
-        ) : (
-          <span className="shrink-0 border border-ion-secondary/60 bg-ion-secondary/10 px-2 py-1 font-mono text-[10px] text-ion-secondary">
-            Pending
-          </span>
-        )}
+        <span className={`tally-tag shrink-0 ${done ? "tally-tag-sage" : "tally-tag-oxide"}`}>
+          {done ? "✓ CONFIRMED" : "PENDING"}
+        </span>
       </div>
-      <div className="border-t border-wire px-4 py-2">
-        <p className="font-mono text-[10px] tracking-[0.04em] text-plasma/40">
-          {when}
-        </p>
-      </div>
-    </WireBox>
+    </div>
   );
 }
 
@@ -140,110 +125,132 @@ export default async function LivePage() {
   const nothingAtAll = all.length === 0;
 
   return (
-    <div className="mx-auto max-w-[640px] px-4 pb-24 pt-6">
-      <p className="kicker text-ion-primary">Campus Live</p>
-      <h1 className="mt-1 font-display text-4xl leading-none tracking-tight text-plasma">
-        What Moved.
-      </h1>
-      <p className="mt-3 max-w-[46ch] font-mono text-[11px] leading-relaxed tracking-[0.02em] text-plasma/50">
-        Say yes if you saw it too — real weight reaches quorum, then a block can seal it.
-      </p>
-
-      {/* 1. THE VOTE — the one thing that needs the reader right now */}
-      {voteEvent && tally ? (
-        <LiveVote event={voteEvent as any} tally={tally} roundNumber={round?.round ?? null} />
-      ) : (
-        <WireBox label="System Status" tag="Idle" glow="secondary" className="mt-6">
-          <p className="font-display text-xl leading-tight text-plasma">
-            {nothingAtAll ? "Nobody has posted yet." : "Nothing is waiting."}
+    <div className="tally-stage tally-scene mx-auto max-w-[1280px] px-4 pb-24 pt-8 sm:px-6 lg:px-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="kicker stage-kicker">CAMPUS LIVE / FEED</p>
+          <h1 className="mt-1.5 font-display text-[46px] font-bold leading-[0.9] tracking-[-0.03em] text-ink sm:text-[64px]">
+            WHAT MOVED.
+          </h1>
+          <p className="mt-2 max-w-[560px] text-sm leading-relaxed text-paper2/75">
+            Say yes if you saw it too — real weight reaches quorum, then a block can seal it.
           </p>
-          <p className="mt-2 font-mono text-[11px] leading-relaxed tracking-[0.02em] text-plasma/50">
-            {nothingAtAll
-              ? "Be the first. Post the change you just heard about — the venue, the time, and what you were told."
-              : "Every change on the board has been confirmed or dropped. Post the next one."}
-          </p>
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <Link href="/app/board" className="ion-btn">
-              Post a venue change →
-            </Link>
-            <Link href="/app/schedule" className="ion-btn ion-btn--secondary">
-              See the timetable
-            </Link>
-          </div>
-        </WireBox>
-      )}
-
-      {/* 2. TODAY — what is on, now */}
-      {now.length > 0 && (
-        <section className="mt-10">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-lg tracking-tight text-plasma">Happening Today</h2>
-            <span className="border border-wire bg-void-lattice px-2 py-1 font-mono text-[10px] font-bold text-ion-primary">
-              {now.length}
-            </span>
-          </div>
-          <div className="mt-4 space-y-3">
-            {now.map((e) => (
-              <EventRow key={e.id} e={e} showWhen="now" />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 3. NEXT — what is coming */}
-      {next.length > 0 && (
-        <section className="mt-9">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-lg tracking-tight text-plasma">Next Up</h2>
-            <Link href="/app/schedule" className="font-mono text-[10px] tracking-[0.04em] text-ion-primary hover:underline">
-              Timetable
-            </Link>
-          </div>
-          <div className="mt-4 space-y-3">
-            {next.map((e) => (
-              <EventRow key={e.id} e={e} showWhen="next" />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 4. PROOF — what the cohort already confirmed, with how long ago */}
-      {confirmed.length > 0 && (
-        <section className="mt-9">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-lg tracking-tight text-plasma">Just Confirmed</h2>
-            <Link href="/app/rounds" className="font-mono text-[10px] tracking-[0.04em] text-ion-primary hover:underline">
-              The Chain
-            </Link>
-          </div>
-          <div className="mt-4 space-y-3">
-            {confirmed.map((e) => (
-              <EventRow key={e.id} e={e} showWhen="past" />
-            ))}
-          </div>
-        </section>
-      )}
-
-      <div className="mt-10 grid gap-3 sm:grid-cols-2">
-        <Link href="/app/board" className="group block">
-          <WireBox label="Module" tag="Board">
-            <p className="kicker text-plasma/50">The Board</p>
-            <p className="mt-1 font-display text-base text-plasma">Post · Mempool</p>
-          </WireBox>
-        </Link>
-        <Link href="/app/rounds" className="group block">
-          <WireBox label="Module" tag="Chain">
-            <p className="kicker text-plasma/50">The Chain</p>
-            <p className="mt-1 font-display text-base text-plasma">
-              {round ? `Block #${round.round} Open` : "See the Blocks"}
+        </div>
+        {round && (
+          <div className="rounded-[2px] border border-white/15 bg-[#1b1410] px-4 py-2.5 text-right shadow-[0_14px_30px_rgba(0,0,0,.4)]">
+            <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-ink">ROUND {round.round}</p>
+            <p className="mt-1 font-mono text-[12px] text-ink">
+              {Math.floor(Math.max(0, Number(round.ends_in_secs) || 0) / 60)}:
+              {String(Math.max(0, Number(round.ends_in_secs) || 0) % 60).padStart(2, "0")} LEFT
             </p>
-          </WireBox>
-        </Link>
+          </div>
+        )}
       </div>
 
-      <p className="mt-8 font-mono text-[10px] tracking-[0.04em] text-plasma/40">
-        Advisory · Not official university communication
-      </p>
+      <div className="mt-6 grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <div className="min-w-0">
+          {voteEvent && tally ? (
+            <LiveVote event={voteEvent as any} tally={tally} roundNumber={round?.round ?? null} />
+          ) : (
+            <div className="tally-card-cobalt tally-rise mt-6 p-5 sm:p-6">
+              <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink">EMPTY STATE / QUIET DAY</p>
+              <h2 className="mt-2 font-display text-[26px] font-bold leading-none text-ink sm:text-[32px]">
+                {nothingAtAll ? "NOBODY HAS POSTED YET." : "NOTHING IS WAITING."}
+              </h2>
+              <p className="mt-2 max-w-[42ch] text-sm leading-relaxed text-ink">
+                {nothingAtAll ? "Post the first venue change." : "Every change is confirmed or dropped."}
+              </p>
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                <Link href="/app/board" className="tally-btn w-full sm:w-auto">
+                  POST A VENUE CHANGE
+                </Link>
+                <Link href="/app/schedule" className="tally-btn tally-btn-secondary w-full sm:w-auto">
+                  SEE THE TIMETABLE
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {confirmed.length > 0 && (
+            <section className="mt-7">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">JUST CONFIRMED</h2>
+                <Link href="/app/rounds" className="font-mono text-[10px] uppercase tracking-[0.06em] text-accent underline">
+                  THE CHAIN →
+                </Link>
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {confirmed.map((e) => (
+                  <div key={e.id} className="tally-card-flat p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-sage-ink">✓ CONFIRMED</span>
+                      <span className="font-mono text-[9px] text-muted">
+                        {e.block_round != null ? `SEALED · BLOCK #${e.block_round}` : "AWAITING BLOCK"}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 font-display text-[18px] font-semibold leading-[1.12] text-ink">{e.title}</p>
+                    <p className="mt-1 font-mono text-[9px] leading-relaxed text-muted">
+                      {e.venue} · {clock(e.event_time)} · {dayOf(e.event_date)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {now.length > 0 && (
+            <section className="mt-7">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">HAPPENING TODAY</h2>
+                <span className="tally-tag">{now.length}</span>
+              </div>
+              <div className="mt-3 space-y-2.5">
+                {now.map((e) => (
+                  <EventRow key={e.id} e={e} showWhen="now" />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {next.length > 0 && (
+            <section className="mt-7">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">NEXT UP</h2>
+                <Link href="/app/schedule" className="font-mono text-[10px] text-accent underline">
+                  Timetable
+                </Link>
+              </div>
+              <div className="mt-3 space-y-2.5">
+                {next.map((e) => (
+                  <EventRow key={e.id} e={e} showWhen="next" />
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <aside className="flex flex-col gap-4">
+          <HandleCard />
+          <div className="tally-card-flat tally-rise p-4">
+            <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted">THE THREE TRUTHS</p>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div className="border border-border bg-paper px-2 py-3">
+                <p className="font-display text-[28px] font-bold leading-none text-primary">01</p>
+                <p className="mt-1 font-mono text-[8px] uppercase tracking-[0.08em] text-ink">VOTE</p>
+              </div>
+              <div className="border border-border bg-paper px-2 py-3">
+                <p className="font-display text-[28px] font-bold leading-none text-accent">02</p>
+                <p className="mt-1 font-mono text-[8px] uppercase tracking-[0.08em] text-ink">CONFIRM</p>
+              </div>
+              <div className="border border-border bg-paper px-2 py-3">
+                <p className="font-display text-[28px] font-bold leading-none text-sage-ink">03</p>
+                <p className="mt-1 font-mono text-[8px] uppercase tracking-[0.08em] text-ink">SEAL</p>
+              </div>
+            </div>
+            <p className="mt-3 font-mono text-[8px] uppercase tracking-[0.1em] text-muted">Voting confirms · mining seals</p>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }
