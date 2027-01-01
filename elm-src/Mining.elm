@@ -683,7 +683,7 @@ view model =
                     "border-sky/20 bg-sky/5 text-ink/60"
     in
     div [ class "min-h-screen bg-paper text-ink" ]
-        [ main_ [ class "mx-auto max-w-[1120px] px-4 pb-10 pt-6 sm:px-6 sm:pt-8" ]
+        [ main_ [ class "mx-auto max-w-[1120px] px-4 pb-24 pt-6 lg:pb-10 sm:px-6 sm:pt-8" ]
             [ div [ class "rounded-2xl border border-ink/10 bg-paper-2 px-4 py-3" ]
                 [ p [ class "font-mono text-[11px] font-bold uppercase tracking-widest text-ink/70" ]
                     [ text "Mining happens by itself" ]

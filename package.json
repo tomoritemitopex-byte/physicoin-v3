@@ -18,7 +18,8 @@
     "start": "next start",
     "lint": "next lint",
     "test:chain": "tsx --test scripts/chain-truth.test.ts",
-    "test:props": "node --test tests/*.test.mjs"
+    "test:props": "node --test tests/*.test.mjs",
+    "load": "node scripts/load.mjs"
   },
   "dependencies": {
     "hash-wasm": "^4.12.0",

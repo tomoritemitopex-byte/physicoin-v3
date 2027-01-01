@@ -13,7 +13,7 @@ export default async function GamePage() {
   const pending = events.length - verified;
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-6 pb-10 sm:px-6">
+    <div className="mx-auto max-w-[1280px] px-4 py-6 pb-24 lg:pb-10 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="kicker text-ion-primary">The campus game</p>

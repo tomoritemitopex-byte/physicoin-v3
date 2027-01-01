@@ -34,7 +34,7 @@ import Json.Decode as Decode
 
 view : Model -> Html Msg
 view model =
-    div [ class "min-h-screen bg-paper pb-16 text-ink" ]
+    div [ class "min-h-screen bg-paper pb-24 lg:pb-10 text-ink" ]
         [ div [ class "mx-auto max-w-[1120px] px-4 pt-6 sm:px-6" ]
             ([ p [ class "kicker text-brick" ] [ text "timetable + mining · one board" ]
              , div [ class "mt-3 flex flex-wrap items-end justify-between gap-3" ]
